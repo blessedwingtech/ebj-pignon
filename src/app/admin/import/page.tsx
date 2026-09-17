@@ -1,0 +1,29 @@
+import React from 'react';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { redirect } from 'next/navigation';
+import ImportManager from '@/components/ImportManager';
+import { FileSpreadsheet } from 'lucide-react';
+
+export default async function AdminImportPage() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user || (session.user as any).role !== 'PASTOR_COUNCIL') {
+    redirect('/connexion');
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="border-b border-slate-200 pb-4">
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center">
+          <FileSpreadsheet className="w-6 h-6 mr-2 text-church-800" />
+          Migration des Dossiers Papier Existants
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500">
+          Outil d&apos;importation en masse par fichier CSV ou Excel avec vérification automatique des doublons
+        </p>
+      </div>
+
+      <ImportManager />
+    </div>
+  );
+}

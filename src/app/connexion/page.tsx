@@ -1,0 +1,184 @@
+'use client';
+
+import React, { useState, Suspense } from 'react';
+import { signIn } from 'next-auth/react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Church, Lock, Phone, Mail, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+
+function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get('callbackUrl') || '/';
+
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!identifier || !password) {
+      setError('Veuillez renseigner votre identifiant et mot de passe.');
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await signIn('credentials', {
+        identifier,
+        password,
+        redirect: false,
+      });
+
+      if (res?.error) {
+        setError('Identifiant ou mot de passe incorrect.');
+      } else {
+        router.push(callbackUrl);
+        router.refresh();
+      }
+    } catch (err) {
+      setError('Erreur réseau. Veuillez réessayer.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleQuickFill = (id: string, pass: string) => {
+    setIdentifier(id);
+    setPassword(pass);
+  };
+
+  return (
+    <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 p-7 sm:p-9 relative overflow-hidden">
+      <div className="text-center mb-8">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-gold-500 to-amber-300 text-church-950 flex items-center justify-center mx-auto mb-4 shadow-lg">
+          <Church className="w-9 h-9" />
+        </div>
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+          Portail SIG-EBJP
+        </h1>
+        <p className="text-xs text-slate-500 mt-1.5 max-w-xs mx-auto">
+          Église Baptiste Jérusalem de Pignon • Connectez-vous avec votre email ou votre numéro de téléphone
+        </p>
+      </div>
+
+      {error && (
+        <div className="mb-5 bg-rose-50 border border-rose-200 text-rose-700 text-xs p-3.5 rounded-xl flex items-start space-x-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span className="font-medium">{error}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Email ou Téléphone
+          </label>
+          <div className="relative">
+            <input
+              type="text"
+              required
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="ex: pasteur@ebjpignon.org ou +509 3700-1111"
+              className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-church-600 focus:bg-white transition-all text-slate-900"
+            />
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <Mail className="w-4 h-4" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Mot de passe
+          </label>
+          <div className="relative">
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-church-600 focus:bg-white transition-all text-slate-900"
+            />
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <Lock className="w-4 h-4" />
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full mt-2 flex items-center justify-center space-x-2 bg-church-900 hover:bg-church-800 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-lg transition-all text-sm disabled:opacity-60 cursor-pointer"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Connexion en cours...</span>
+            </>
+          ) : (
+            <>
+              <span>Accéder à mon espace</span>
+              <ArrowRight className="w-4 h-4" />
+            </>
+          )}
+        </button>
+      </form>
+
+      {/* Comptes de test pour démonstration */}
+      <div className="mt-8 pt-5 border-t border-slate-100">
+        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">
+          Accès Rapides de Démonstration (Seed)
+        </p>
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => handleQuickFill('pasteur@ebjpignon.org', 'Pasteur2026!')}
+            className="p-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-lg text-left transition-colors"
+          >
+            <span className="font-bold block">1. Pasteur</span>
+            <span className="text-[10px] text-amber-700">Comité & Direction</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickFill('secretariat@ebjpignon.org', 'Secretariat2026!')}
+            className="p-2 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 rounded-lg text-left transition-colors"
+          >
+            <span className="font-bold block">2. Secrétariat</span>
+            <span className="text-[10px] text-blue-700">Dossiers & Cultes</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickFill('jeunesse@ebjpignon.org', 'Jeunesse2026!')}
+            className="p-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-lg text-left transition-colors"
+          >
+            <span className="font-bold block">3. Resp. Ministère</span>
+            <span className="text-[10px] text-emerald-700">Jeunesse / JEP</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleQuickFill('jean.baptiste@ebjpignon.org', 'Membre2026!')}
+            className="p-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded-lg text-left transition-colors"
+          >
+            <span className="font-bold block">4. Membre</span>
+            <span className="text-[10px] text-slate-600">Espace personnel</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <div className="min-h-[80vh] flex items-center justify-center py-6 px-4">
+      <Suspense fallback={<div className="p-8 text-center text-slate-500">Chargement du formulaire...</div>}>
+        <LoginForm />
+      </Suspense>
+    </div>
+  );
+}

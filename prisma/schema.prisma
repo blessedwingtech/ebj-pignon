@@ -1,0 +1,350 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  PASTOR_COUNCIL
+  SECRETARY
+  MINISTRY_LEADER
+  MEMBER
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum MemberStatus {
+  ACTIVE
+  STUDYING_WORKING_AWAY
+  TRANSFERRED
+  INACTIVE
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  WIDOWED
+  DIVORCED
+}
+
+enum FamilyRole {
+  HEAD
+  SPOUSE
+  CHILD
+  OTHER
+}
+
+enum ServiceType {
+  SUNDAY_MORNING
+  SUNDAY_EVENING
+  PRAYER_WEDNESDAY
+  BIBLE_STUDY_FRIDAY
+  SPECIAL
+}
+
+enum AttendanceStatus {
+  SELF_CHECKIN
+  MANUAL_SECRETARY
+  ABSENT
+  EXCUSED
+}
+
+enum AlertStatus {
+  PENDING
+  CONTACTED
+  RESOLVED
+}
+
+enum PrayerStatus {
+  NEW
+  IN_PRAYER
+  ANSWERED
+}
+
+enum CertificateType {
+  BAPTISM
+  MEMBERSHIP
+  RECOMMENDATION
+}
+
+enum CertificateStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  READY
+}
+
+enum MessageType {
+  BIRTHDAY
+  SERVICE_REMINDER
+  ABSENCE_ALERT
+  GENERAL
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String?   @unique
+  phone        String?   @unique
+  passwordHash String
+  role         Role      @default(MEMBER)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  memberId     String?   @unique
+  member       Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+
+  pastoralNotes PastoralNote[]
+
+  @@map("users")
+}
+
+model Family {
+  id        String   @id @default(cuid())
+  name      String   // ex: Famille Pierre-Louis
+  address   String?
+  phone     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members   Member[]
+
+  @@map("families")
+}
+
+model Member {
+  id             String        @id @default(cuid())
+  memberNumber   String        @unique // ex: EBJP-2026-0001
+  firstName      String
+  lastName       String
+  maidenName     String?
+  birthDate      DateTime
+  gender         Gender
+  phone          String?
+  secondaryPhone String?
+  email          String?
+  address        String?
+  neighborhood   String?       // Quartier (ex: Centre-ville, Savane Plate, Guichard)
+  maritalStatus  MaritalStatus @default(SINGLE)
+  weddingDate    DateTime?
+  conversionDate DateTime?
+  baptismDate    DateTime?
+  status         MemberStatus  @default(ACTIVE)
+  photoUrl       String?
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  // Liens familiaux
+  familyId       String?
+  family         Family?       @relation(fields: [familyId], references: [id], onDelete: SetNull)
+  familyRole     FamilyRole    @default(OTHER)
+
+  // Compte utilisateur
+  user           User?
+
+  // Relations ministères
+  memberships    MembershipInMinistry[]
+  ledMinistries  MinistryLeader[]
+
+  // Suivi pastoral & présences
+  pastoralNotes  PastoralNote[]
+  attendances    Attendance[]
+  absenceAlerts  AbsenceAlert[]
+  servicePlans   ServicePlan[]
+
+  // Requêtes membres
+  prayerRequests      PrayerRequest[]
+  certificateRequests CertificateRequest[]
+  systemMessages      SystemMessage[]
+  membershipCard      MembershipCard?
+
+  @@index([memberNumber])
+  @@index([lastName, firstName])
+  @@index([status])
+  @@index([neighborhood])
+  @@map("members")
+}
+
+model Ministry {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique // ex: CHORALE, ECOLE_DIMANCHE, JEUNESSE
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  memberships MembershipInMinistry[]
+  leaders     MinistryLeader[]
+
+  @@map("ministries")
+}
+
+model MinistryLeader {
+  id         String   @id @default(cuid())
+  ministryId String
+  ministry   Ministry @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  memberId   String
+  member     Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  assignedAt DateTime @default(now())
+
+  @@unique([ministryId, memberId])
+  @@map("ministry_leaders")
+}
+
+model MembershipInMinistry {
+  id              String   @id @default(cuid())
+  memberId        String
+  member          Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  ministryId      String
+  ministry        Ministry @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  roleInMinistry  String   @default("Membre") // Membre, Trésorier, Secrétaire, etc.
+  joinedAt        DateTime @default(now())
+
+  @@unique([memberId, ministryId])
+  @@map("memberships_in_ministries")
+}
+
+model PastoralNote {
+  id             String   @id @default(cuid())
+  memberId       String
+  member         Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title          String
+  content        String
+  isConfidential Boolean  @default(true) // Visible uniquement Pasteur / Comité
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("pastoral_notes")
+}
+
+model Service {
+  id        String      @id @default(cuid())
+  title     String      // ex: Culte d'Adoration Dominical
+  type      ServiceType @default(SUNDAY_MORNING)
+  date      DateTime
+  startTime String      // ex: "08:00"
+  endTime   String      // ex: "11:30"
+  notes     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  attendances  Attendance[]
+  servicePlans ServicePlan[]
+
+  @@index([date])
+  @@map("services")
+}
+
+model Attendance {
+  id           String           @id @default(cuid())
+  memberId     String
+  member       Member           @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  serviceId    String
+  service      Service          @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  status       AttendanceStatus @default(MANUAL_SECRETARY)
+  checkinTime  DateTime         @default(now())
+  notes        String?
+  recordedById String?          // ID de l'utilisateur ayant saisi si manuel
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([memberId, serviceId])
+  @@map("attendances")
+}
+
+model AbsenceAlert {
+  id                  String      @id @default(cuid())
+  memberId            String
+  member              Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  consecutiveAbsences Int         @default(3)
+  threshold           Int         @default(3)
+  lastServiceDate     DateTime?
+  status              AlertStatus @default(PENDING)
+  pastorNotes         String?
+  resolvedAt          DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@map("absence_alerts")
+}
+
+model ServicePlan {
+  id         String   @id @default(cuid())
+  serviceId  String
+  service    Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  roleName   String   // Prédicateur, Dirigeant, Sonorisation, Groupe de louange, Accueil
+  memberId   String
+  member     Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("service_plans")
+}
+
+model PrayerRequest {
+  id             String       @id @default(cuid())
+  memberId       String
+  member         Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  subject        String
+  description    String
+  isConfidential Boolean      @default(false)
+  status         PrayerStatus @default(NEW)
+  pastorResponse String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@map("prayer_requests")
+}
+
+model CertificateRequest {
+  id            String            @id @default(cuid())
+  memberId      String
+  member        Member            @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  type          CertificateType   @default(MEMBERSHIP)
+  reason        String?
+  status        CertificateStatus @default(PENDING)
+  processedById String?
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@map("certificate_requests")
+}
+
+model SystemMessage {
+  id          String      @id @default(cuid())
+  recipientId String
+  recipient   Member      @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  type        MessageType @default(GENERAL)
+  title       String
+  content     String
+  isRead      Boolean     @default(false)
+  linkUrl     String?
+  createdAt   DateTime    @default(now())
+
+  @@map("system_messages")
+}
+
+model MembershipCard {
+  id          String    @id @default(cuid())
+  memberId    String    @unique
+  member      Member    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  cardNumber  String    @unique
+  qrCodeData  String
+  generatedAt DateTime  @default(now())
+  expiresAt   DateTime?
+
+  @@map("membership_cards")
+}

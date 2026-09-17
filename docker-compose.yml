@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # Base de données PostgreSQL
+  postgres:
+    image: postgres:16-alpine
+    container_name: ebjp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ebjp_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ebjp_password}
+      POSTGRES_DB: ${POSTGRES_DB:-ebjp_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ebjp_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ebjp_user} -d ${POSTGRES_DB:-ebjp_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Application Web SIG-EBJP
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ebjp_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-ebjp_user}:${POSTGRES_PASSWORD:-ebjp_password}@postgres:5432/${POSTGRES_DB:-ebjp_db}?schema=public"
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change-this-ultra-secure-random-secret-key-ebjp-2026}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      LOCAL_UPLOAD_DIR: "/app/public/uploads"
+      ABSENCE_ALERT_THRESHOLD: ${ABSENCE_ALERT_THRESHOLD:-3}
+    volumes:
+      - ebjp_uploads:/app/public/uploads
+
+volumes:
+  ebjp_postgres_data:
+    name: ebjp_postgres_data
+  ebjp_uploads:
+    name: ebjp_uploads

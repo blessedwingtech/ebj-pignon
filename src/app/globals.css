@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col font-sans;
+  }
+}
+
+/* Styles d'impression pour la carte de membre */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-membership-card, #printable-membership-card * {
+    visibility: visible;
+  }
+  #printable-membership-card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 85.6mm; /* format standard carte bancaire / badge */
+    height: 53.98mm;
+    margin: 0;
+    padding: 0;
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
