@@ -115,6 +115,18 @@ export const translations = {
     printCertificate: "Imprimer le certificat officiel (A4)",
     registryNumber: "Numéro d'enregistrement",
     issueDate: "Date de délivrance",
+
+    // Thème biblique EBJP
+    churchThemeVerse: "« C'est lui qui change les temps et les circonstances, qui renverse et qui établit les rois, qui donne la sagesse aux sages et la science à ceux qui ont de l'intelligence. »",
+    churchVerseRef: "Daniel 2:21",
+    churchVerseShort: "« C'est Dieu qui change les temps et les circonstances... »",
+
+    // Catégories Sidebar
+    navCategoryOverview: "Vue d'ensemble",
+    navCategoryMembers: "Gestion des Âmes",
+    navCategoryWorship: "Cultes & Liturgie",
+    navCategoryFellowship: "Vie Fraternelle",
+    navCategoryAdmin: "Administration",
   },
   ht: {
     // Navigation
@@ -230,5 +242,17 @@ export const translations = {
     printCertificate: "Enprime sètifika ofisyèl la (A4)",
     registryNumber: "Nimewo Rejis",
     issueDate: "Dat li delivre a",
+
+    // Thème biblique EBJP
+    churchThemeVerse: "« Se li menm ki chanje sezon yo ak tan yo, li wete wa yo sou pouvwa a, li mete lòt nan plas yo. Se li ki bay moun saj yo bon konprann, li bay moun ki gen lespri yo konesans. »",
+    churchVerseRef: "Danyèl 2:21",
+    churchVerseShort: "« Se Bondye ki chanje sezon yo ak tan yo... »",
+
+    // Catégories Sidebar
+    navCategoryOverview: "Apèsi Jeneral",
+    navCategoryMembers: "Jesyon Manb yo",
+    navCategoryWorship: "Kilt ak Litiji",
+    navCategoryFellowship: "Lavi Fratènèl",
+    navCategoryAdmin: "Administrasyon",
   }
 };
