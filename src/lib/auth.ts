@@ -45,15 +45,43 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Identifiant ou mot de passe incorrect.');
         }
 
+        // Vérification de verrouillage anti-brute force (5 tentatives = 15 minutes)
+        if (user.lockedUntil && user.lockedUntil > new Date()) {
+          const remainingMinutes = Math.ceil((user.lockedUntil.getTime() - Date.now()) / (60 * 1000));
+          throw new Error(
+            `Compte temporairement verrouillé suite à plusieurs échecs. Veuillez réessayer dans ${remainingMinutes} minute(s) ou réinitialiser votre mot de passe.`
+          );
+        }
+
         const isValidPassword = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!isValidPassword) {
+          const newFailedAttempts = (user.failedAttempts || 0) + 1;
+          const shouldLock = newFailedAttempts >= 5;
+          const lockedUntil = shouldLock ? new Date(Date.now() + 15 * 60 * 1000) : null;
+
+          await prisma.user.update({
+            where: { id: user.id },
+            data: {
+              failedAttempts: newFailedAttempts,
+              lockedUntil,
+            },
+          });
+
+          if (shouldLock) {
+            throw new Error('Compte verrouillé pour 15 minutes suite à 5 tentatives infructueuses.');
+          }
+
           throw new Error('Identifiant ou mot de passe incorrect.');
         }
 
-        // Mettre à jour la date de dernière connexion
+        // Connexion réussie : réinitialiser les échecs et mettre à jour la dernière connexion
         await prisma.user.update({
           where: { id: user.id },
-          data: { lastLoginAt: new Date() },
+          data: {
+            lastLoginAt: new Date(),
+            failedAttempts: 0,
+            lockedUntil: null,
+          },
         });
 
         return {
@@ -61,6 +89,7 @@ export const authOptions: NextAuthOptions = {
           email: user.email,
           phone: user.phone,
           role: user.role,
+          isLogisticsManager: user.isLogisticsManager,
           memberId: user.memberId,
           name: user.member ? `${user.member.firstName} ${user.member.lastName}` : (user.email || user.phone || 'Utilisateur'),
         };
@@ -73,6 +102,7 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.role = (user as any).role;
         token.memberId = (user as any).memberId;
+        token.isLogisticsManager = (user as any).isLogisticsManager;
         token.phone = (user as any).phone;
         token.name = user.name;
       }
@@ -83,6 +113,7 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role as Role;
         (session.user as any).memberId = token.memberId;
+        (session.user as any).isLogisticsManager = token.isLogisticsManager;
         (session.user as any).phone = token.phone;
         session.user.name = token.name;
       }

@@ -38,6 +38,8 @@ export default async function AdminAttendancesPage({
       memberNumber: true,
       firstName: true,
       lastName: true,
+      birthDate: true,
+      ageCategory: true,
       phone: true,
       neighborhood: true,
     },
@@ -51,21 +53,27 @@ export default async function AdminAttendancesPage({
   const attendances = currentService
     ? await prisma.attendance.findMany({
         where: { serviceId: currentService.id },
-        select: { memberId: true, status: true },
+        select: { memberId: true, status: true, checkinTime: true },
       })
     : [];
 
-  const attendanceMap = new Map(attendances.map((a) => [a.memberId, a.status]));
+  const attendanceMap = new Map(attendances.map((a) => [a.memberId, a]));
 
-  const rosterRows = activeMembers.map((m) => ({
-    id: m.id,
-    memberNumber: m.memberNumber,
-    firstName: m.firstName,
-    lastName: m.lastName,
-    phone: m.phone,
-    neighborhood: m.neighborhood,
-    status: attendanceMap.get(m.id) || null,
-  }));
+  const rosterRows = activeMembers.map((m) => {
+    const att = attendanceMap.get(m.id);
+    return {
+      id: m.id,
+      memberNumber: m.memberNumber,
+      firstName: m.firstName,
+      lastName: m.lastName,
+      birthDate: m.birthDate,
+      ageCategory: m.ageCategory,
+      phone: m.phone,
+      neighborhood: m.neighborhood,
+      status: att?.status || null,
+      checkinTime: att?.checkinTime || null,
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -111,6 +119,8 @@ export default async function AdminAttendancesPage({
           serviceId={currentService.id}
           serviceTitle={currentService.title}
           serviceDate={formatDateFrench(currentService.date)}
+          isCheckinOpenInitial={currentService.isCheckinOpen}
+          currentUserRole={(session.user as any).role}
           initialMembers={rosterRows}
         />
       ) : (

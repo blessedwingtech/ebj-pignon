@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { recordSelfCheckin } from '@/lib/services';
-import prisma from '@/lib/prisma';
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,6 +29,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (err: any) {
     console.error('Erreur auto-pointage:', err);
-    return NextResponse.json({ error: 'Erreur lors du pointage.' }, { status: 500 });
+    // Remonter le message d'erreur métier (pointage fermé, etc.)
+    const message = err?.message || 'Erreur lors du pointage.';
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

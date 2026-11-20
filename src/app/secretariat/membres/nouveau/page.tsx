@@ -28,6 +28,11 @@ export default async function SecretaryNewMemberPage() {
     orderBy: { name: 'asc' },
   });
 
+  const neighborhoods = await prisma.neighborhood.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+  });
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="border-b border-slate-200 pb-4">
@@ -50,6 +55,7 @@ export default async function SecretaryNewMemberPage() {
       <MemberCreateForm
         families={families}
         ministries={ministries}
+        neighborhoods={neighborhoods}
         redirectPath="/secretariat/membres"
       />
     </div>

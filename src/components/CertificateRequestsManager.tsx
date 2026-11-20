@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CreditCard, CheckCircle, XCircle, Clock, FileText, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { CreditCard, CheckCircle, XCircle, Clock, FileText, Loader2, Printer } from 'lucide-react';
 import { formatDateFrench } from '@/lib/member-utils';
 
 interface CertRequest {
@@ -102,6 +103,14 @@ export default function CertificateRequestsManager({ initialRequests }: { initia
                   <span>Demandé le {formatDateFrench(r.createdAt)}</span>
 
                   <div className="flex items-center space-x-1.5">
+                    <Link
+                      href={`/secretariat/demandes/${r.id}/imprimer`}
+                      className="bg-slate-100 hover:bg-church-50 text-church-800 border border-slate-200 font-bold px-2.5 py-1 rounded-lg text-xs transition-colors flex items-center gap-1"
+                    >
+                      <Printer className="w-3 h-3" />
+                      <span>Imprimer A4</span>
+                    </Link>
+
                     {r.status === 'PENDING' && (
                       <button
                         onClick={() => handleUpdate(r.id, 'APPROVED')}

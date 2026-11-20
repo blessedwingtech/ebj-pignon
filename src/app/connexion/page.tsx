@@ -3,6 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Church, Lock, Phone, Mail, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 
 function LoginForm() {
@@ -92,9 +93,17 @@ function LoginForm() {
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Mot de passe
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+              Mot de passe
+            </label>
+            <Link
+              href="/mot-de-passe-oublie"
+              className="text-[11px] font-bold text-church-800 hover:text-church-950 transition-colors"
+            >
+              Mot de passe oublié ?
+            </Link>
+          </div>
           <div className="relative">
             <input
               type="password"
@@ -153,19 +162,27 @@ function LoginForm() {
           </button>
           <button
             type="button"
+            onClick={() => handleQuickFill('edd.secretaire@ebjpignon.org', 'Secretariat2026!')}
+            className="p-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 rounded-lg text-left transition-colors"
+          >
+            <span className="font-bold block">3. Secr. Enfants</span>
+            <span className="text-[10px] text-purple-700">École Dimanche (EDD)</span>
+          </button>
+          <button
+            type="button"
             onClick={() => handleQuickFill('jeunesse@ebjpignon.org', 'Jeunesse2026!')}
             className="p-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-lg text-left transition-colors"
           >
-            <span className="font-bold block">3. Resp. Ministère</span>
+            <span className="font-bold block">4. Resp. Ministère</span>
             <span className="text-[10px] text-emerald-700">Jeunesse / JEP</span>
           </button>
           <button
             type="button"
             onClick={() => handleQuickFill('jean.baptiste@ebjpignon.org', 'Membre2026!')}
-            className="p-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded-lg text-left transition-colors"
+            className="col-span-2 p-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded-lg text-left transition-colors"
           >
-            <span className="font-bold block">4. Membre</span>
-            <span className="text-[10px] text-slate-600">Espace personnel</span>
+            <span className="font-bold block">5. Espace Membre</span>
+            <span className="text-[10px] text-slate-600">Jean Desrosiers • Carte, planning, requêtes</span>
           </button>
         </div>
       </div>

@@ -1,10 +1,12 @@
-import { PrismaClient, Role, Gender, MemberStatus, MaritalStatus, FamilyRole, ServiceType, AttendanceStatus, AlertStatus, PrayerStatus, CertificateType, CertificateStatus, MessageType } from '@prisma/client';
+import { PrismaClient, Role, Gender, MemberStatus, MaritalStatus, FamilyRole, ServiceType, AttendanceStatus, AlertStatus, PrayerStatus, CertificateType, CertificateStatus, MessageType, ChurchMembershipStatus, AgeCategory, ActivitySector } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log('--- Nettoyage de la base de données... ---');
+  await prisma.passwordResetToken.deleteMany();
+  await prisma.auditLog.deleteMany();
   await prisma.systemMessage.deleteMany();
   await prisma.membershipCard.deleteMany();
   await prisma.certificateRequest.deleteMany();
@@ -19,7 +21,21 @@ async function main() {
   await prisma.ministry.deleteMany();
   await prisma.user.deleteMany();
   await prisma.member.deleteMany();
+  await prisma.neighborhood.deleteMany();
   await prisma.family.deleteMany();
+
+  console.log('--- Création des Quartiers de Pignon ---');
+  const neighborhoods = await Promise.all([
+    prisma.neighborhood.create({ data: { name: 'Lacoste', code: 'LACOSTE', description: 'Zone Lacoste, Pignon' } }),
+    prisma.neighborhood.create({ data: { name: 'Centre-ville', code: 'CENTRE', description: 'Centre-ville de Pignon' } }),
+    prisma.neighborhood.create({ data: { name: 'Savane Plate', code: 'SAVANE_PLATE', description: 'Zone Savane Plate' } }),
+    prisma.neighborhood.create({ data: { name: 'Guichard', code: 'GUICHARD', description: 'Zone Guichard' } }),
+    prisma.neighborhood.create({ data: { name: 'Barrière Battant', code: 'BARRIERE_BATTANT', description: 'Zone Barrière Battant' } }),
+    prisma.neighborhood.create({ data: { name: 'Pignon Haut', code: 'PIGNON_HAUT', description: 'Zone Pignon Haut' } }),
+    prisma.neighborhood.create({ data: { name: 'Nan Palmis', code: 'NAN_PALMIS', description: 'Zone Nan Palmis' } }),
+    prisma.neighborhood.create({ data: { name: 'La Belle Mère', code: 'BELLE_MERE', description: 'Zone La Belle Mère' } }),
+  ]);
+  const neighborhoodByName = Object.fromEntries(neighborhoods.map(n => [n.name, n]));
 
   console.log('--- Création des Ministères ---');
   const ministries = await Promise.all([
@@ -340,6 +356,30 @@ async function main() {
     }
   });
 
+  // 11. Membre issu de la Fiche de Recensement Réelle (Fich Resansman EBJP)
+  const memberSylviePrevilus = await prisma.member.create({
+    data: {
+      memberNumber: 'EBJP-2026-0005',
+      firstName: 'M. Sylvie',
+      lastName: 'Previlus',
+      birthDate: new Date('1985-10-29'),
+      gender: Gender.FEMALE,
+      phone: '+509 3700-7890',
+      secondaryPhone: '+509 3700-7890',
+      address: 'Lacoste, Pignon',
+      neighborhood: 'Lacoste',
+      neighborhoodId: neighborhoodByName['Lacoste']?.id,
+      churchMembershipStatus: ChurchMembershipStatus.BAPTIZED_MEMBER, // Manb
+      ageCategory: AgeCategory.YOUTH, // Jèn
+      activitySector: ActivitySector.EMPLOYEE, // Anplwaye
+      churchRole: 'membre',
+      nationalId: '1070385398',
+      maritalStatus: MaritalStatus.SINGLE,
+      status: MemberStatus.ACTIVE,
+      notes: 'Fiche de recensement officielle - Secteur Lacoste.',
+    }
+  });
+
   // Création de 20 membres additionnels pour un effectif réaliste de 30 membres
   const additionalMembersData = [
     { fn: 'Wilner', ln: 'Augustin', g: Gender.MALE, b: '1975-06-12', st: MemberStatus.ACTIVE, n: 'Centre-ville', ms: MaritalStatus.MARRIED, p: '+509 3700-6001' },
@@ -387,25 +427,27 @@ async function main() {
   }
 
   console.log('--- Création des Comptes Utilisateurs (Users) ---');
-  // 1. Compte Pasteur
+  // 1. Compte Pasteur (avec droits d'accès affiches / logistique)
   const userPastor = await prisma.user.create({
     data: {
       email: 'pasteur@ebjpignon.org',
       phone: '+509 3700-1111',
       passwordHash: pastorPasswordHash,
       role: Role.PASTOR_COUNCIL,
+      isLogisticsManager: true,
       memberId: memberPastor.id,
       isActive: true,
     }
   });
 
-  // 2. Compte Secrétariat
+  // 2. Compte Secrétariat (chargé également de la logistique/communication et des affiches)
   const userSecretary = await prisma.user.create({
     data: {
       email: 'secretariat@ebjpignon.org',
       phone: '+509 3700-2222',
       passwordHash: secretaryPasswordHash,
       role: Role.SECRETARY,
+      isLogisticsManager: true,
       memberId: memberSecretary.id,
       isActive: true,
     }
@@ -423,7 +465,18 @@ async function main() {
     }
   });
 
-  // 4. Compte Membre
+  // 4. Compte Secrétaire Département des Enfants (EDD)
+  const userChildrenSecretary = await prisma.user.create({
+    data: {
+      email: 'edd.secretaire@ebjpignon.org',
+      phone: '+509 3700-2225',
+      passwordHash: secretaryPasswordHash,
+      role: Role.CHILDREN_SECRETARY,
+      isActive: true,
+    }
+  });
+
+  // 5. Compte Membre
   const userRegular = await prisma.user.create({
     data: {
       email: 'jean.baptiste@ebjpignon.org',
@@ -571,6 +624,7 @@ async function main() {
       date: todayServiceDate,
       startTime: '07:00',
       endTime: '23:59', // Grande fenêtre pour permettre le test direct du pointage en ligne
+      isCheckinOpen: true,
       notes: 'Culte spécial d\'action de grâce.',
     }
   });

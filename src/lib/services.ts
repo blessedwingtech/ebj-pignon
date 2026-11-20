@@ -19,7 +19,7 @@ export async function getActiveServiceForCheckin() {
       },
     },
     orderBy: {
-      startTime: 'asc',
+      startTime: 'asc', 
     },
   });
 
@@ -48,8 +48,18 @@ export async function getActiveServiceForCheckin() {
 
 /**
  * Enregistre l'auto-pointage d'un membre
+ * Vérifie que le pointage est ouvert (isCheckinOpen === true)
  */
 export async function recordSelfCheckin(memberId: string, serviceId: string) {
+  // Vérifier que le pointage est ouvert
+  const service = await prisma.service.findUnique({ where: { id: serviceId } });
+  if (!service) {
+    throw new Error('Culte introuvable.');
+  }
+  if (!service.isCheckinOpen) {
+    throw new Error('Le pointage est actuellement fermé pour ce culte.');
+  }
+
   // Vérifie si déjà pointé
   const existing = await prisma.attendance.findUnique({
     where: {
@@ -74,4 +84,18 @@ export async function recordSelfCheckin(memberId: string, serviceId: string) {
   });
 
   return { success: true, alreadyCheckedIn: false, attendance };
+}
+
+/**
+ * Vérifie si la modification manuelle est verrouillée (règle 6 heures)
+ * Le secrétaire ne peut plus modifier un pointage 6 heures après l'enregistrement.
+ * Le pasteur peut toujours modifier (exception pastorale).
+ */
+export function isAttendanceLocked(checkinTime: Date | null, role: string): boolean {
+  if (role === 'PASTOR_COUNCIL') return false; // Le pasteur n'est jamais verrouillé
+  if (!checkinTime) return false;
+
+  const sixHoursMs = 6 * 60 * 60 * 1000;
+  const elapsed = Date.now() - checkinTime.getTime();
+  return elapsed > sixHoursMs;
 }

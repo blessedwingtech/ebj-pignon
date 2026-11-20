@@ -10,6 +10,7 @@ generator client {
 enum Role {
   PASTOR_COUNCIL
   SECRETARY
+  CHILDREN_SECRETARY // Secrétaire dédié au département des enfants / EDD
   MINISTRY_LEADER
   MEMBER
 }
@@ -17,6 +18,11 @@ enum Role {
 enum Gender {
   MALE
   FEMALE
+}
+
+enum ChurchMembershipStatus {
+  BAPTIZED_MEMBER     // Membre baptisé / Manb batize
+  NON_BAPTIZED_MEMBER // Membre non-baptisé / Kwayan
 }
 
 enum MemberStatus {
@@ -31,6 +37,23 @@ enum MaritalStatus {
   MARRIED
   WIDOWED
   DIVORCED
+  COMMON_LAW // Inyon lib / Plaçage
+  ENGAGED    // Fiyanse / Fiancé(e)
+}
+
+enum AgeCategory {
+  ADULT // Adil
+  YOUTH // Jèn
+  CHILD // Timoun
+}
+
+enum ActivitySector {
+  COMMERCE           // Komès
+  FARMER             // Kiltivatè
+  STUDENT_SCHOOL     // Elèv
+  STUDENT_UNIVERSITY // Etidyan
+  EMPLOYEE           // Anplwaye
+  OTHER              // Lòt
 }
 
 enum FamilyRole {
@@ -71,6 +94,7 @@ enum CertificateType {
   BAPTISM
   MEMBERSHIP
   RECOMMENDATION
+  FREE_REQUEST // Demande générale / libre
 }
 
 enum CertificateStatus {
@@ -88,22 +112,39 @@ enum MessageType {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String?   @unique
-  phone        String?   @unique
-  passwordHash String
-  role         Role      @default(MEMBER)
-  isActive     Boolean   @default(true)
-  lastLoginAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  email              String?   @unique
+  phone              String?   @unique
+  passwordHash       String
+  role               Role      @default(MEMBER)
+  isLogisticsManager Boolean   @default(false) // Responsable logistique / communication pour les affiches & rappels J-7
+  mustChangePassword Boolean   @default(false)
+  failedAttempts     Int       @default(0)
+  lockedUntil        DateTime?
+  isActive           Boolean   @default(true)
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  memberId     String?   @unique
-  member       Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  memberId           String?   @unique
+  member             Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
 
-  pastoralNotes PastoralNote[]
+  pastoralNotes      PastoralNote[]
 
   @@map("users")
+}
+
+model Neighborhood {
+  id          String   @id @default(cuid())
+  name        String   @unique // ex: Centre-ville, Lacoste, Savane Plate
+  code        String?  @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members     Member[]
+
+  @@map("neighborhoods")
 }
 
 model Family {
@@ -121,51 +162,60 @@ model Family {
 }
 
 model Member {
-  id             String        @id @default(cuid())
-  memberNumber   String        @unique // ex: EBJP-2026-0001
-  firstName      String
-  lastName       String
-  maidenName     String?
-  birthDate      DateTime
-  gender         Gender
-  phone          String?
-  secondaryPhone String?
-  email          String?
-  address        String?
-  neighborhood   String?       // Quartier (ex: Centre-ville, Savane Plate, Guichard)
-  maritalStatus  MaritalStatus @default(SINGLE)
-  weddingDate    DateTime?
-  conversionDate DateTime?
-  baptismDate    DateTime?
-  status         MemberStatus  @default(ACTIVE)
-  photoUrl       String?
-  notes          String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id                     String                 @id @default(cuid())
+  memberNumber           String                 @unique // ex: EBJP-2026-0001
+  firstName              String
+  lastName               String
+  maidenName             String?
+  birthDate              DateTime
+  gender                 Gender
+  churchMembershipStatus ChurchMembershipStatus @default(BAPTIZED_MEMBER)
+  ageCategory            AgeCategory            @default(ADULT)
+  activitySector         ActivitySector?        @default(OTHER)
+  occupationDetails      String?                // Précision métier / activité
+  churchRole             String?                // Fonksyon nan legliz la (diacre, choriste, etc.)
+  bloodGroup             String?                // Gwoup sangen (A+, O+, etc.)
+  nationalId             String?                // CIN / NIF
+  phone                  String?
+  secondaryPhone         String?                // WhatsApp
+  email                  String?
+  address                String?
+  neighborhoodId         String?
+  neighborhoodRel        Neighborhood?          @relation(fields: [neighborhoodId], references: [id], onDelete: SetNull)
+  neighborhood           String?                // Quartier texte de compatibilité
+  maritalStatus          MaritalStatus          @default(SINGLE)
+  weddingDate            DateTime?
+  conversionDate         DateTime?
+  baptismDate            DateTime?
+  status                 MemberStatus           @default(ACTIVE)
+  photoUrl               String?
+  notes                  String?
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
 
   // Liens familiaux
-  familyId       String?
-  family         Family?       @relation(fields: [familyId], references: [id], onDelete: SetNull)
-  familyRole     FamilyRole    @default(OTHER)
+  familyId               String?
+  family                 Family?                @relation(fields: [familyId], references: [id], onDelete: SetNull)
+  familyRole             FamilyRole             @default(OTHER)
 
   // Compte utilisateur
-  user           User?
+  user                   User?
 
   // Relations ministères
-  memberships    MembershipInMinistry[]
-  ledMinistries  MinistryLeader[]
+  memberships            MembershipInMinistry[]
+  ledMinistries          MinistryLeader[]
 
   // Suivi pastoral & présences
-  pastoralNotes  PastoralNote[]
-  attendances    Attendance[]
-  absenceAlerts  AbsenceAlert[]
-  servicePlans   ServicePlan[]
+  pastoralNotes          PastoralNote[]
+  attendances            Attendance[]
+  absenceAlerts          AbsenceAlert[]
+  servicePlans           ServicePlan[]
 
   // Requêtes membres
-  prayerRequests      PrayerRequest[]
-  certificateRequests CertificateRequest[]
-  systemMessages      SystemMessage[]
-  membershipCard      MembershipCard?
+  prayerRequests         PrayerRequest[]
+  certificateRequests    CertificateRequest[]
+  systemMessages         SystemMessage[]
+  membershipCard         MembershipCard?
 
   @@index([memberNumber])
   @@index([lastName, firstName])
@@ -201,13 +251,13 @@ model MinistryLeader {
 }
 
 model MembershipInMinistry {
-  id              String   @id @default(cuid())
-  memberId        String
-  member          Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  ministryId      String
-  ministry        Ministry @relation(fields: [ministryId], references: [id], onDelete: Cascade)
-  roleInMinistry  String   @default("Membre") // Membre, Trésorier, Secrétaire, etc.
-  joinedAt        DateTime @default(now())
+  id             String   @id @default(cuid())
+  memberId       String
+  member         Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  ministryId     String
+  ministry       Ministry @relation(fields: [ministryId], references: [id], onDelete: Cascade)
+  roleInMinistry String   @default("Membre") // Membre, Trésorier, Secrétaire, etc.
+  joinedAt       DateTime @default(now())
 
   @@unique([memberId, ministryId])
   @@map("memberships_in_ministries")
@@ -229,18 +279,20 @@ model PastoralNote {
 }
 
 model Service {
-  id        String      @id @default(cuid())
-  title     String      // ex: Culte d'Adoration Dominical
-  type      ServiceType @default(SUNDAY_MORNING)
-  date      DateTime
-  startTime String      // ex: "08:00"
-  endTime   String      // ex: "11:30"
-  notes     String?
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  id               String        @id @default(cuid())
+  title            String        // ex: Culte d'Adoration Dominical
+  type             ServiceType   @default(SUNDAY_MORNING)
+  date             DateTime
+  startTime        String        // ex: "08:00"
+  endTime          String        // ex: "11:30"
+  isCheckinOpen    Boolean       @default(true) // Interrupteur manuel On/Off pour secrétaire / pasteur
+  manualClosedAt   DateTime?
+  notes            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  attendances  Attendance[]
-  servicePlans ServicePlan[]
+  attendances      Attendance[]
+  servicePlans     ServicePlan[]
 
   @@index([date])
   @@map("services")
@@ -280,15 +332,19 @@ model AbsenceAlert {
 }
 
 model ServicePlan {
-  id         String   @id @default(cuid())
-  serviceId  String
-  service    Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  roleName   String   // Prédicateur, Dirigeant, Sonorisation, Groupe de louange, Accueil
-  memberId   String
-  member     Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  notes      String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id               String   @id @default(cuid())
+  serviceId        String
+  service          Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  roleName         String   // Prédicateur, Dirigeant, Sonorisation, Groupe de louange, Accueil
+  scripturePassage String?  // Passage biblique de lecture
+  sermonTitle      String?  // Thème du message
+  memberId         String
+  member           Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  status           String   @default("PENDING") // PENDING, CONFIRMED, DECLINED
+  confirmedAt      DateTime?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@map("service_plans")
 }
@@ -309,16 +365,19 @@ model PrayerRequest {
 }
 
 model CertificateRequest {
-  id            String            @id @default(cuid())
-  memberId      String
-  member        Member            @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  type          CertificateType   @default(MEMBERSHIP)
-  reason        String?
-  status        CertificateStatus @default(PENDING)
-  processedById String?
-  notes         String?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  id                String            @id @default(cuid())
+  memberId          String
+  member            Member            @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  type              CertificateType   @default(MEMBERSHIP)
+  customCategory    String?           // Pour demande libre (ex: Aide, Entretien)
+  reason            String?           // Message / Motif
+  status            CertificateStatus @default(PENDING)
+  certificateNumber String?           // Numéro de registre officiel ex: EBJP-CERT-2026-0001
+  issuedAt          DateTime?
+  processedById     String?
+  notes             String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   @@map("certificate_requests")
 }
@@ -347,4 +406,27 @@ model MembershipCard {
   expiresAt   DateTime?
 
   @@map("membership_cards")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  email     String
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("password_reset_tokens")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String   // ex: PASSWORD_RESET, ATTENDANCE_CORRECTION, CHECKIN_CLOSED
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@map("audit_logs")
 }

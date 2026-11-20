@@ -19,7 +19,7 @@ export default async function SecretaryAttendancesPage({
   }
 
   const role = (session.user as any).role;
-  if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+  if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY' && role !== 'CHILDREN_SECRETARY') {
     redirect('/connexion');
   }
 
@@ -38,6 +38,8 @@ export default async function SecretaryAttendancesPage({
       memberNumber: true,
       firstName: true,
       lastName: true,
+      birthDate: true,
+      ageCategory: true,
       phone: true,
       neighborhood: true,
     },
@@ -47,21 +49,27 @@ export default async function SecretaryAttendancesPage({
   const attendances = currentService
     ? await prisma.attendance.findMany({
         where: { serviceId: currentService.id },
-        select: { memberId: true, status: true },
+        select: { memberId: true, status: true, checkinTime: true },
       })
     : [];
 
-  const attendanceMap = new Map(attendances.map((a) => [a.memberId, a.status]));
+  const attendanceMap = new Map(attendances.map((a) => [a.memberId, a]));
 
-  const rosterRows = activeMembers.map((m) => ({
-    id: m.id,
-    memberNumber: m.memberNumber,
-    firstName: m.firstName,
-    lastName: m.lastName,
-    phone: m.phone,
-    neighborhood: m.neighborhood,
-    status: attendanceMap.get(m.id) || null,
-  }));
+  const rosterRows = activeMembers.map((m) => {
+    const att = attendanceMap.get(m.id);
+    return {
+      id: m.id,
+      memberNumber: m.memberNumber,
+      firstName: m.firstName,
+      lastName: m.lastName,
+      birthDate: m.birthDate,
+      ageCategory: m.ageCategory,
+      phone: m.phone,
+      neighborhood: m.neighborhood,
+      status: att?.status || null,
+      checkinTime: att?.checkinTime || null,
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -71,7 +79,7 @@ export default async function SecretaryAttendancesPage({
           Secrétariat — Appel & Présences aux Cultes
         </h1>
         <p className="text-xs sm:text-sm text-slate-500">
-          Enregistrement manuel rapide pour les membres n&apos;ayant pas de téléphone ou d&apos;accès internet
+          Enregistrement manuel rapide pour les membres et enfants de l&apos;École du Dimanche (EDD)
         </p>
       </div>
 
@@ -103,11 +111,13 @@ export default async function SecretaryAttendancesPage({
           serviceId={currentService.id}
           serviceTitle={currentService.title}
           serviceDate={formatDateFrench(currentService.date)}
+          isCheckinOpenInitial={currentService.isCheckinOpen}
+          currentUserRole={role}
           initialMembers={rosterRows}
         />
       ) : (
         <div className="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">
-          Aucun culte disponible pour le pointage.
+          Aucun culte programmé.
         </div>
       )}
     </div>

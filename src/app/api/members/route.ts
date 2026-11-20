@@ -3,7 +3,15 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { generateMemberNumber, isMinor } from '@/lib/member-utils';
-import { Gender, MemberStatus, MaritalStatus, FamilyRole } from '@prisma/client';
+import {
+  Gender,
+  MemberStatus,
+  MaritalStatus,
+  FamilyRole,
+  ChurchMembershipStatus,
+  AgeCategory,
+  ActivitySector,
+} from '@prisma/client';
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,7 +21,11 @@ export async function POST(req: NextRequest) {
     }
 
     const role = (session.user as any).role;
-    if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+    if (
+      role !== 'PASTOR_COUNCIL' &&
+      role !== 'SECRETARY' &&
+      role !== 'CHILDREN_SECRETARY'
+    ) {
       return NextResponse.json({ error: 'Action non autorisée.' }, { status: 403 });
     }
 
@@ -28,6 +40,7 @@ export async function POST(req: NextRequest) {
       secondaryPhone,
       email,
       address,
+      neighborhoodId,
       neighborhood,
       maritalStatus,
       weddingDate,
@@ -39,13 +52,34 @@ export async function POST(req: NextRequest) {
       familyRole,
       ministryIds,
       notes,
+      // Nouveaux champs fiche papier
+      churchMembershipStatus,
+      ageCategory,
+      activitySector,
+      occupationDetails,
+      churchRole,
+      bloodGroup,
+      nationalId,
     } = body;
 
     if (!firstName || !lastName || !birthDate) {
-      return NextResponse.json({ error: 'Le nom, prénom et date de naissance sont obligatoires.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Le nom, prénom et date de naissance sont obligatoires.' },
+        { status: 400 }
+      );
     }
 
     const parsedBirthDate = new Date(birthDate);
+
+    // Si CHILDREN_SECRETARY, ne peut créer que des enfants (< 18 ans)
+    if (role === 'CHILDREN_SECRETARY') {
+      if (!isMinor(parsedBirthDate)) {
+        return NextResponse.json(
+          { error: 'Le Secrétaire des enfants ne peut inscrire que des mineurs (< 18 ans).' },
+          { status: 403 }
+        );
+      }
+    }
 
     // Gérer la création de famille à la volée si demandé
     let resolvedFamilyId = familyId || null;
@@ -63,6 +97,16 @@ export async function POST(req: NextRequest) {
     // Générer le matricule unique EBJP-YYYY-XXXX
     const memberNumber = await generateMemberNumber();
 
+    // Résoudre le nom de quartier depuis l'ID si fourni
+    let resolvedNeighborhoodName = neighborhood || null;
+    if (neighborhoodId) {
+      const nbh = await prisma.neighborhood.findUnique({
+        where: { id: neighborhoodId },
+        select: { name: true },
+      });
+      if (nbh) resolvedNeighborhoodName = nbh.name;
+    }
+
     const member = await prisma.member.create({
       data: {
         memberNumber,
@@ -75,15 +119,28 @@ export async function POST(req: NextRequest) {
         secondaryPhone: secondaryPhone ? secondaryPhone.trim() : null,
         email: email ? email.trim() : null,
         address: address ? address.trim() : null,
-        neighborhood: neighborhood ? neighborhood.trim() : null,
-        maritalStatus: maritalStatus || MaritalStatus.SINGLE,
+        neighborhoodId: neighborhoodId || null,
+        neighborhood: resolvedNeighborhoodName,
+        maritalStatus: (maritalStatus as MaritalStatus) || MaritalStatus.SINGLE,
         weddingDate: weddingDate ? new Date(weddingDate) : null,
         conversionDate: conversionDate ? new Date(conversionDate) : null,
         baptismDate: baptismDate ? new Date(baptismDate) : null,
-        status: status || MemberStatus.ACTIVE,
+        status: (status as MemberStatus) || MemberStatus.ACTIVE,
         familyId: resolvedFamilyId,
-        familyRole: familyRole || FamilyRole.OTHER,
+        familyRole: (familyRole as FamilyRole) || FamilyRole.OTHER,
         notes: notes ? notes.trim() : null,
+        // Nouveaux champs fiche papier
+        churchMembershipStatus:
+          (churchMembershipStatus as ChurchMembershipStatus) ||
+          ChurchMembershipStatus.BAPTIZED_MEMBER,
+        ageCategory: (ageCategory as AgeCategory) || AgeCategory.ADULT,
+        activitySector: activitySector
+          ? (activitySector as ActivitySector)
+          : null,
+        occupationDetails: occupationDetails ? occupationDetails.trim() : null,
+        churchRole: churchRole ? churchRole.trim() : null,
+        bloodGroup: bloodGroup ? bloodGroup.trim() : null,
+        nationalId: nationalId ? nationalId.trim() : null,
       },
     });
 
@@ -117,6 +174,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, member });
   } catch (err: any) {
     console.error('Erreur création membre:', err);
-    return NextResponse.json({ error: 'Erreur lors de la création du membre.' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Erreur lors de la création du membre.' },
+      { status: 500 }
+    );
   }
 }

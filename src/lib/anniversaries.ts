@@ -213,6 +213,68 @@ export async function getAnniversariesForMonth(monthNumber: number = new Date().
 }
 
 /**
+ * Récupère les anniversaires à venir dans les 7 prochains jours (pour l'équipe logistique & communication)
+ */
+export async function getUpcomingAnniversaries7Days(): Promise<(AnniversaryItem & { daysUntil: number })[]> {
+  const today = new Date();
+  const currentYear = today.getFullYear();
+
+  const members = await prisma.member.findMany({
+    where: {
+      status: {
+        in: ['ACTIVE', 'STUDYING_WORKING_AWAY'],
+      },
+    },
+    select: {
+      id: true,
+      memberNumber: true,
+      firstName: true,
+      lastName: true,
+      phone: true,
+      photoUrl: true,
+      birthDate: true,
+      weddingDate: true,
+      baptismDate: true,
+    },
+  });
+
+  const results: (AnniversaryItem & { daysUntil: number })[] = [];
+
+  for (let d = 1; d <= 7; d++) {
+    const futureDate = new Date(today);
+    futureDate.setDate(today.getDate() + d);
+    const fDay = futureDate.getDate();
+    const fMonth = futureDate.getMonth() + 1;
+
+    for (const m of members) {
+      if (m.birthDate) {
+        const bDate = new Date(m.birthDate);
+        if (bDate.getDate() === fDay && bDate.getMonth() + 1 === fMonth) {
+          results.push({
+            id: `${m.id}-birth-j${d}`,
+            memberId: m.id,
+            firstName: m.firstName,
+            lastName: m.lastName,
+            memberNumber: m.memberNumber,
+            phone: m.phone,
+            photoUrl: m.photoUrl,
+            type: 'BIRTHDAY',
+            typeLabel: 'Anniversaire de naissance',
+            originalDate: bDate,
+            currentYears: currentYear - bDate.getFullYear(),
+            day: fDay,
+            month: fMonth,
+            daysUntil: d,
+          });
+        }
+      }
+    }
+  }
+
+  return results.sort((a, b) => a.daysUntil - b.daysUntil);
+}
+
+/**
  * Vérifie si c'est l'anniversaire d'un membre spécifique aujourd'hui
  */
 export async function isMemberBirthdayToday(memberId: string): Promise<boolean> {
