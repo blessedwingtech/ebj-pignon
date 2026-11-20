@@ -20,6 +20,9 @@ import {
   Layers,
   Clock,
   ArrowLeft,
+  Droplet,
+  MessageCircle,
+  IdCard,
 } from 'lucide-react';
 import { formatDateFrench, calculateAge, isMinor, getInitials } from '@/lib/member-utils';
 import PastoralNoteForm from '@/components/PastoralNoteForm';
@@ -35,6 +38,7 @@ export default async function MemberDetailPage({ params }: { params: { id: strin
   const member = await prisma.member.findUnique({
     where: { id: params.id },
     include: {
+      neighborhoodRel: true,
       family: {
         include: {
           members: {
@@ -125,6 +129,15 @@ export default async function MemberDetailPage({ params }: { params: { id: strin
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
                   {member.firstName} {member.lastName}
                 </h1>
+                {member.churchMembershipStatus === 'BAPTIZED_MEMBER' ? (
+                  <span className="bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                    Membre baptisé
+                  </span>
+                ) : (
+                  <span className="bg-sky-100 text-sky-900 border border-sky-300 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                    Non-baptisé
+                  </span>
+                )}
                 {minor && (
                   <span className="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-2.5 py-0.5 rounded-full">
                     Mineur (&lt; 18 ans)
@@ -146,16 +159,31 @@ export default async function MemberDetailPage({ params }: { params: { id: strin
                   <User className="w-3.5 h-3.5 mr-1 text-slate-400" />
                   {member.gender === 'MALE' ? 'Homme' : 'Femme'} • {age} ans ({formatDateFrench(member.birthDate)})
                 </span>
+                <span className="flex items-center">
+                  <Calendar className="w-3.5 h-3.5 mr-1 text-slate-400" />
+                  {member.ageCategory === 'ADULT' ? 'Adulte' : member.ageCategory === 'YOUTH' ? 'Jeune' : 'Enfant'}
+                </span>
                 {member.phone && (
                   <a href={`tel:${member.phone}`} className="flex items-center text-church-700 hover:underline">
                     <Phone className="w-3.5 h-3.5 mr-1" />
                     {member.phone}
                   </a>
                 )}
-                {member.neighborhood && (
+                {member.secondaryPhone && (
+                  <a
+                    href={`https://wa.me/${member.secondaryPhone.replace(/[^0-9]/g, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center text-green-700 hover:underline"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 mr-1" />
+                    WhatsApp
+                  </a>
+                )}
+                {(member.neighborhoodRel || member.neighborhood) && (
                   <span className="flex items-center">
                     <MapPin className="w-3.5 h-3.5 mr-1 text-slate-400" />
-                    {member.neighborhood}
+                    {member.neighborhoodRel?.name || member.neighborhood}
                   </span>
                 )}
               </div>
@@ -183,6 +211,8 @@ export default async function MemberDetailPage({ params }: { params: { id: strin
                   {member.maritalStatus === 'MARRIED' && 'Marié(e)'}
                   {member.maritalStatus === 'WIDOWED' && 'Veuf / Veuve'}
                   {member.maritalStatus === 'DIVORCED' && 'Divorcé(e)'}
+                  {member.maritalStatus === 'COMMON_LAW' && 'Union libre'}
+                  {member.maritalStatus === 'ENGAGED' && 'Fiancé(e)'}
                 </span>
                 {member.weddingDate && (
                   <span className="text-[11px] text-slate-500">Mariage : {formatDateFrench(member.weddingDate)}</span>
@@ -202,6 +232,49 @@ export default async function MemberDetailPage({ params }: { params: { id: strin
                   {member.baptismDate ? formatDateFrench(member.baptismDate) : 'Non renseigné'}
                 </span>
               </div>
+
+              {member.churchRole && (
+                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                  <span className="text-slate-400 block font-bold uppercase tracking-wider text-[10px]">Fonction dans l&apos;Église</span>
+                  <span className="text-slate-900 font-bold text-sm mt-0.5 block">{member.churchRole}</span>
+                </div>
+              )}
+
+              <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <span className="text-slate-400 block font-bold uppercase tracking-wider text-[10px]">Activité / Profession</span>
+                <span className="text-slate-900 font-bold text-sm mt-0.5 block">
+                  {member.activitySector === 'COMMERCE' && 'Commerce'}
+                  {member.activitySector === 'FARMER' && 'Agriculteur'}
+                  {member.activitySector === 'STUDENT_SCHOOL' && 'Élève'}
+                  {member.activitySector === 'STUDENT_UNIVERSITY' && 'Étudiant'}
+                  {member.activitySector === 'EMPLOYEE' && 'Employé'}
+                  {member.activitySector === 'OTHER' && 'Autre'}
+                  {!member.activitySector && 'Non renseignée'}
+                </span>
+                {member.occupationDetails && (
+                  <span className="text-[11px] text-slate-500">{member.occupationDetails}</span>
+                )}
+              </div>
+
+              {member.bloodGroup && (
+                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                  <span className="text-slate-400 block font-bold uppercase tracking-wider text-[10px]">Groupe Sanguin</span>
+                  <span className="text-slate-900 font-bold text-sm mt-0.5 block flex items-center">
+                    <Droplet className="w-3.5 h-3.5 mr-1 text-red-500" />
+                    {member.bloodGroup}
+                  </span>
+                </div>
+              )}
+
+              {member.nationalId && (
+                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                  <span className="text-slate-400 block font-bold uppercase tracking-wider text-[10px]">CIN / NIF</span>
+                  <span className="text-slate-900 font-bold text-sm mt-0.5 block flex items-center">
+                    <IdCard className="w-3.5 h-3.5 mr-1 text-slate-500" />
+                    {member.nationalId}
+                  </span>
+                </div>
+              )}
             </div>
 
             {member.notes && (

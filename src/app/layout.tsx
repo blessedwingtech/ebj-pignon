@@ -39,6 +39,18 @@ export default function RootLayout({
             </footer>
           </LanguageProvider>
         </SessionProviderWrapper>
+        {/* Enregistrement silencieux du Service Worker PWA */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                  navigator.serviceWorker.register('/sw.js').catch(function() {});
+                });
+              }
+            `,
+          }}
+        />
       </body>
     </html>
   );
