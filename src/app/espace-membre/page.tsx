@@ -21,6 +21,7 @@ import ServiceCheckinButton from '@/components/ServiceCheckinButton';
 import BirthdayGreetingBanner from '@/components/BirthdayGreetingBanner';
 import { isMemberBirthdayToday } from '@/lib/anniversaries';
 import MemberProfileEditor from '@/components/MemberProfileEditor';
+import VolunteerConfirmButtons from '@/components/VolunteerConfirmButtons';
 
 export default async function MemberPersonalDashboard() {
   const session = await getServerSession(authOptions);
@@ -107,7 +108,7 @@ export default async function MemberPersonalDashboard() {
             <div className="p-2.5 bg-gold-500 text-church-950 rounded-xl shrink-0 mt-0.5">
               <Bell className="w-5 h-5 animate-bounce" />
             </div>
-            <div>
+            <div className="w-full">
               <span className="text-[10px] font-bold uppercase tracking-wider text-gold-300">
                 Rappel de Service Liturgique
               </span>
@@ -116,11 +117,12 @@ export default async function MemberPersonalDashboard() {
               </h3>
               <div className="mt-2 space-y-1.5 text-xs text-church-100">
                 {upcomingAssignments.map((a) => (
-                  <div key={a.id} className="bg-white/10 p-2 rounded-lg flex items-center justify-between">
+                  <div key={a.id} className="bg-white/10 p-2.5 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <span className="font-bold text-gold-300">{a.roleName}</span> • {a.service.title} ({formatDateFrench(a.service.date)})
+                      {a.notes && <span className="text-[11px] text-church-200 italic block sm:inline sm:ml-2">« {a.notes} »</span>}
                     </div>
-                    {a.notes && <span className="text-[11px] text-church-200 italic">« {a.notes} »</span>}
+                    <VolunteerConfirmButtons planId={a.id} currentStatus={a.status} />
                   </div>
                 ))}
               </div>

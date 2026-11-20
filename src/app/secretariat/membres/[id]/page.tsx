@@ -112,9 +112,17 @@ export default async function SecretaryMemberDetailPage({ params }: { params: { 
           <ArrowLeft className="w-4 h-4 mr-1" />
           <span>Retour aux membres</span>
         </Link>
-        <span className="font-mono text-xs font-bold bg-slate-100 text-slate-800 px-3 py-1 rounded-lg border border-slate-200">
-          {member.memberNumber}
-        </span>
+        <div className="flex items-center space-x-2">
+          <Link
+            href={`/secretariat/membres/${params.id}/modifier`}
+            className="bg-church-900 hover:bg-church-800 text-white font-bold px-4 py-1.5 rounded-lg text-xs transition-colors"
+          >
+            ✏️ Modifier le dossier
+          </Link>
+          <span className="font-mono text-xs font-bold bg-slate-100 text-slate-800 px-3 py-1 rounded-lg border border-slate-200">
+            {member.memberNumber}
+          </span>
+        </div>
       </div>
 
       {/* Profil Secrétariat */}
