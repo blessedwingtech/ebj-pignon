@@ -13,7 +13,7 @@ export default async function MinistryPlanningPage() {
   }
 
   const role = (session.user as any).role;
-  if (role !== 'PASTOR_COUNCIL' && role !== 'MINISTRY_LEADER') {
+  if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL' && role !== 'MINISTRY_LEADER') {
     redirect('/connexion');
   }
 

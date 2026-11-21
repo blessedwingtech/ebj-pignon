@@ -15,38 +15,48 @@ export default async function MinistryLeaderDashboard() {
 
   const role = (session.user as any).role;
   const userMemberId = (session.user as any).memberId;
+  const managedMinistryId = (session.user as any).managedMinistryId;
 
-  if (role !== 'PASTOR_COUNCIL' && role !== 'MINISTRY_LEADER') {
+  if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL' && role !== 'MINISTRY_LEADER') {
     redirect('/connexion');
   }
 
   // Trouver le ministère dirigé par l'utilisateur
-  const ledMinistryRecord = userMemberId
-    ? await prisma.ministryLeader.findFirst({
-        where: { memberId: userMemberId },
-        include: {
-          ministry: {
-            include: {
-              memberships: {
-                include: {
-                  member: true,
-                },
-              },
+  let ministry = null;
+
+  if (managedMinistryId) {
+    ministry = await prisma.ministry.findUnique({
+      where: { id: managedMinistryId },
+      include: {
+        memberships: {
+          include: { member: true },
+        },
+      },
+    });
+  }
+
+  if (!ministry && userMemberId) {
+    const ledMinistryRecord = await prisma.ministryLeader.findFirst({
+      where: { memberId: userMemberId },
+      include: {
+        ministry: {
+          include: {
+            memberships: {
+              include: { member: true },
             },
           },
         },
-      })
-    : null;
+      },
+    });
+    ministry = ledMinistryRecord?.ministry || null;
+  }
 
-  // Si aucun ministère directement assigné, prendre le premier pour un compte de test
-  let ministry = ledMinistryRecord?.ministry;
+  // Si aucun ministère directement assigné, prendre le premier
   if (!ministry) {
     ministry = await prisma.ministry.findFirst({
       include: {
         memberships: {
-          include: {
-            member: true,
-          },
+          include: { member: true },
         },
       },
     }) as any;

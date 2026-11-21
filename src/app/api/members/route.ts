@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
 import { generateMemberNumber, isMinor } from '@/lib/member-utils';
 import {
+  Role,
   Gender,
   MemberStatus,
   MaritalStatus,
@@ -168,6 +170,19 @@ export async function POST(req: NextRequest) {
           name: `${member.firstName} ${member.lastName}`,
           church: 'EBJP-PIGNON',
         }),
+      },
+    });
+
+    // Créer automatiquement le compte utilisateur membre (User) pour accès avec code / matricule
+    const defaultMemberPasswordHash = await bcrypt.hash(memberNumber, 10);
+    await prisma.user.create({
+      data: {
+        email: member.email || null,
+        phone: member.phone || member.secondaryPhone || null,
+        passwordHash: defaultMemberPasswordHash,
+        role: Role.MEMBER,
+        memberId: member.id,
+        isActive: true,
       },
     });
 

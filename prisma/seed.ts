@@ -37,62 +37,90 @@ async function main() {
   ]);
   const neighborhoodByName = Object.fromEntries(neighborhoods.map(n => [n.name, n]));
 
-  console.log('--- Création des Ministères ---');
+  console.log('--- Création des Ministères & Chorales de l\'EBJP ---');
   const ministries = await Promise.all([
     prisma.ministry.create({
       data: {
-        code: 'CHORALE',
-        name: 'Grande Chorale Jérusalem',
-        description: 'Chœur principal de louange et adoration pour les cultes dominicaux et fêtes chrétiennes.',
+        code: 'JEUNESSE',
+        name: 'La Jeunesse',
+        description: 'Département de la jeunesse chrétienne de l\'Église Baptiste Jérusalem de Pignon.',
+      }
+    }),
+    prisma.ministry.create({
+      data: {
+        code: 'CHORALE_SERAPHINS',
+        name: 'Chœur des Séraphins',
+        description: 'Chorale d\'adoration et de louange.',
+      }
+    }),
+    prisma.ministry.create({
+      data: {
+        code: 'CHORALE_SHEKINAH',
+        name: 'Chorale Shekinah',
+        description: 'Chorale Shekinah de l\'EBJP.',
+      }
+    }),
+    prisma.ministry.create({
+      data: {
+        code: 'CHORALE_PHILADELPHIE',
+        name: 'Chorale Philadelphie',
+        description: 'Chorale Philadelphie de l\'EBJP.',
+      }
+    }),
+    prisma.ministry.create({
+      data: {
+        code: 'CHORALE_MARANATHA',
+        name: 'Chorale Maranatha',
+        description: 'Chorale Maranatha de l\'EBJP.',
+      }
+    }),
+    prisma.ministry.create({
+      data: {
+        code: 'CHORALE_SAINTETE',
+        name: 'Chorale Sainteté Divine',
+        description: 'Chorale Sainteté Divine de l\'EBJP.',
+      }
+    }),
+    prisma.ministry.create({
+      data: {
+        code: 'CHORALE_PHARE',
+        name: 'Chorale Phare',
+        description: 'Chorale Le Phare de l\'EBJP.',
+      }
+    }),
+    prisma.ministry.create({
+      data: {
+        code: 'CHORALE_ENFANTS',
+        name: 'Chorale des Enfants',
+        description: 'Chorale des enfants de l\'École du Dimanche.',
+      }
+    }),
+    prisma.ministry.create({
+      data: {
+        code: 'MUSIQUE',
+        name: 'Musique & Orchestre',
+        description: 'Instrumentistes, pianistes, guitaristes, batteurs et direction musicale.',
       }
     }),
     prisma.ministry.create({
       data: {
         code: 'ECOLE_DIMANCHE',
-        name: 'École du Dimanche (EDD)',
-        description: 'Éducation biblique adaptée aux enfants, adolescents et classes d\'adultes.',
+        name: 'École Dominicale (EDD)',
+        description: 'Département de l\'École du Dimanche : formation biblique des enfants et des adultes.',
       }
     }),
     prisma.ministry.create({
       data: {
-        code: 'JEUNESSE',
-        name: 'Jeunesse Évangélique de Pignon (JEP)',
-        description: 'Encadrement spirituel, activités civiques et fraternelles des jeunes et étudiants.',
+        code: 'EVANGELISATION',
+        name: 'Évangélisation',
+        description: 'Équipe missionnaire, campagnes en plein air et visites dans les quartiers de Pignon.',
       }
     }),
     prisma.ministry.create({
       data: {
-        code: 'DIACONAT',
-        name: 'Corps du Diaconat',
-        description: 'Service aux tables, assistance aux veuves et aux orphelins, soutien spirituel.',
-      }
-    }),
-    prisma.ministry.create({
-      data: {
-        code: 'LOUANGE',
-        name: 'Groupe de Louange & Musique',
-        description: 'Direction musicale des chants d\'assemblée, musiciens et solistes.',
-      }
-    }),
-    prisma.ministry.create({
-      data: {
-        code: 'DAMES',
-        name: 'Comité des Dames Chrétiennes',
-        description: 'Réunions de prière des femmes, entraide communautaire et évangélisation.',
-      }
-    }),
-    prisma.ministry.create({
-      data: {
-        code: 'HOMMES',
-        name: 'Hommes d\'Action Chrétiens',
-        description: 'Fraternité des hommes, maintenance de l\'église et soutien communautaire.',
-      }
-    }),
-    prisma.ministry.create({
-      data: {
-        code: 'MEDIAS',
-        name: 'Équipe Son, Projection & Médias',
-        description: 'Gestion de la sonorisation, captation et diffusion des services.',
+        code: 'VISITE_CONSOLATION',
+        name: 'Visite & Consolation',
+        description: 'Visite aux malades, personnes âgées, personnes endeuillées et assistance fraternelle.',
       }
     }),
   ]);
@@ -143,6 +171,7 @@ async function main() {
 
   console.log('--- Création des Membres ---');
   // Mot de passe standard haché
+  const adminPasswordHash = await bcrypt.hash('Admin2026!', 10);
   const defaultPasswordHash = await bcrypt.hash('Password2026!', 10);
   const pastorPasswordHash = await bcrypt.hash('Pasteur2026!', 10);
   const secretaryPasswordHash = await bcrypt.hash('Secretariat2026!', 10);
@@ -427,6 +456,18 @@ async function main() {
   }
 
   console.log('--- Création des Comptes Utilisateurs (Users) ---');
+  // 0. Compte ADMIN Suprême (Gestion globale & création des comptes)
+  const userAdmin = await prisma.user.create({
+    data: {
+      email: 'admin@ebjpignon.org',
+      phone: '+509 3700-0000',
+      passwordHash: adminPasswordHash,
+      role: Role.ADMIN,
+      isLogisticsManager: true,
+      isActive: true,
+    }
+  });
+
   // 1. Compte Pasteur (avec droits d'accès affiches / logistique)
   const userPastor = await prisma.user.create({
     data: {
@@ -440,7 +481,7 @@ async function main() {
     }
   });
 
-  // 2. Compte Secrétariat (chargé également de la logistique/communication et des affiches)
+  // 2. Compte Secrétariat Général
   const userSecretary = await prisma.user.create({
     data: {
       email: 'secretariat@ebjpignon.org',
@@ -453,19 +494,19 @@ async function main() {
     }
   });
 
-  // 3. Compte Responsable Ministère
-  const userLeaderYouth = await prisma.user.create({
+  // 3. Compte Responsable Logistique dédié
+  const userLogistics = await prisma.user.create({
     data: {
-      email: 'jeunesse@ebjpignon.org',
-      phone: '+509 3700-3333',
-      passwordHash: leaderPasswordHash,
-      role: Role.MINISTRY_LEADER,
-      memberId: memberLeaderYouth.id,
+      email: 'logistique@ebjpignon.org',
+      phone: '+509 3700-8888',
+      passwordHash: secretaryPasswordHash,
+      role: Role.SECRETARY,
+      isLogisticsManager: true,
       isActive: true,
     }
   });
 
-  // 4. Compte Secrétaire Département des Enfants (EDD)
+  // 4. Compte Responsable Département des Enfants (EDD)
   const userChildrenSecretary = await prisma.user.create({
     data: {
       email: 'edd.secretaire@ebjpignon.org',
@@ -476,7 +517,32 @@ async function main() {
     }
   });
 
-  // 5. Compte Membre
+  // 5. Compte Responsable Jeunesse
+  const userLeaderYouth = await prisma.user.create({
+    data: {
+      email: 'jeunesse@ebjpignon.org',
+      phone: '+509 3700-3333',
+      passwordHash: leaderPasswordHash,
+      role: Role.MINISTRY_LEADER,
+      memberId: memberLeaderYouth.id,
+      managedMinistryId: ministryByCode['JEUNESSE'].id,
+      isActive: true,
+    }
+  });
+
+  // 6. Compte Responsable Chorale Shekinah
+  const userLeaderShekinah = await prisma.user.create({
+    data: {
+      email: 'shekinah@ebjpignon.org',
+      phone: '+509 3700-7777',
+      passwordHash: defaultPasswordHash,
+      role: Role.MINISTRY_LEADER,
+      managedMinistryId: ministryByCode['CHORALE_SHEKINAH'].id,
+      isActive: true,
+    }
+  });
+
+  // 7. Compte Membre Régulier
   const userRegular = await prisma.user.create({
     data: {
       email: 'jean.baptiste@ebjpignon.org',
@@ -488,6 +554,42 @@ async function main() {
     }
   });
 
+  // 8. Création automatique de comptes Membre pour les autres membres créés
+  const allSeededMembers = [
+    memberPastorWife,
+    memberPastorChild1,
+    memberSecretaryHusband,
+    memberAbsentee,
+    memberSylviePrevilus,
+    ...createdExtraMembers,
+  ];
+
+  for (const m of allSeededMembers) {
+    // Si adulte ou jeune avec un contact, créer son compte utilisateur
+    if (m.phone || m.email) {
+      const existingUser = await prisma.user.findFirst({
+        where: {
+          OR: [
+            m.email ? { email: m.email } : {},
+            m.phone ? { phone: m.phone } : {},
+          ].filter(Boolean),
+        },
+      });
+      if (!existingUser) {
+        await prisma.user.create({
+          data: {
+            email: m.email || null,
+            phone: m.phone || null,
+            passwordHash: memberPasswordHash,
+            role: Role.MEMBER,
+            memberId: m.id,
+            isActive: true,
+          },
+        });
+      }
+    }
+  }
+
   console.log('--- Assignation des Responsabilités et Membres aux Ministères ---');
   // Leader de la jeunesse
   await prisma.ministryLeader.create({
@@ -497,15 +599,15 @@ async function main() {
     }
   });
 
-  // Leader du diaconat (Wilner Augustin)
+  // Leader de Visite & Consolation (Wilner Augustin)
   await prisma.ministryLeader.create({
     data: {
-      ministryId: ministryByCode['DIACONAT'].id,
+      ministryId: ministryByCode['VISITE_CONSOLATION'].id,
       memberId: createdExtraMembers[0].id,
     }
   });
 
-  // Inscriptions dans les ministères
+  // Inscriptions dans la Jeunesse
   const youthMembers = [memberLeaderYouth, memberPastorChild1, memberRegular, createdExtraMembers[6], createdExtraMembers[10], createdExtraMembers[11], createdExtraMembers[19]];
   for (const ym of youthMembers) {
     await prisma.membershipInMinistry.create({
@@ -517,24 +619,24 @@ async function main() {
     });
   }
 
-  // Chorale
-  const choraleMembers = [memberPastorWife, memberSecretary, createdExtraMembers[1], createdExtraMembers[3], createdExtraMembers[7], createdExtraMembers[15]];
-  for (const cm of choraleMembers) {
+  // Inscriptions dans la Chorale Shekinah
+  const shekinahMembers = [memberPastorWife, memberSecretary, createdExtraMembers[1], createdExtraMembers[3], createdExtraMembers[7], createdExtraMembers[15]];
+  for (const cm of shekinahMembers) {
     await prisma.membershipInMinistry.create({
       data: {
-        ministryId: ministryByCode['CHORALE'].id,
+        ministryId: ministryByCode['CHORALE_SHEKINAH'].id,
         memberId: cm.id,
         roleInMinistry: 'Choriste',
       }
     });
   }
 
-  // Médias & Sonorisation
+  // Musique & Orchestre
   await prisma.membershipInMinistry.create({
     data: {
-      ministryId: ministryByCode['MEDIAS'].id,
+      ministryId: ministryByCode['MUSIQUE'].id,
       memberId: memberRegular.id,
-      roleInMinistry: 'Technicien Principal',
+      roleInMinistry: 'Pianiste / Musicien',
     }
   });
 
@@ -738,10 +840,15 @@ async function main() {
 
   console.log('=== SEED TERMINÉ AVEC SUCCÈS ! ===');
   console.log('Comptes de test disponibles :');
-  console.log('1. Pasteur (Comité)      : pasteur@ebjpignon.org       | Mot de passe: Pasteur2026!');
-  console.log('2. Secrétariat           : secretariat@ebjpignon.org   | Mot de passe: Secretariat2026!');
-  console.log('3. Resp. Ministère       : jeunesse@ebjpignon.org      | Mot de passe: Jeunesse2026!');
-  console.log('4. Membre                : jean.baptiste@ebjpignon.org | Mot de passe: Membre2026!');
+  console.log('1. Administrateur Global  : admin@ebjpignon.org          | Mot de passe: Admin2026!');
+  console.log('2. Pasteur (Comité)       : pasteur@ebjpignon.org        | Mot de passe: Pasteur2026!');
+  console.log('3. Secrétariat Général    : secretariat@ebjpignon.org    | Mot de passe: Secretariat2026!');
+  console.log('4. Resp. Logistique       : logistique@ebjpignon.org     | Mot de passe: Secretariat2026!');
+  console.log('5. Secrétariat Enfants EDD: edd.secretaire@ebjpignon.org | Mot de passe: Secretariat2026!');
+  console.log('6. Resp. Jeunesse         : jeunesse@ebjpignon.org       | Mot de passe: Jeunesse2026!');
+  console.log('7. Resp. Chorale Shekinah : shekinah@ebjpignon.org       | Mot de passe: Password2026!');
+  console.log('8. Membre Régulier        : jean.baptiste@ebjpignon.org  | Mot de passe: Membre2026! (ou matricule EBJP-2019-0030)');
+  console.log('9. Membres simples        : Matricule / Code d\'accès      | Mot de passe: Membre2026!');
 }
 
 main()

@@ -48,12 +48,22 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
   let sections: NavSection[] = [];
 
-  if (role === 'PASTOR_COUNCIL') {
+  const personalSection: NavSection = {
+    title: t('personalSpace'),
+    items: [
+      { label: t('mySpace'), href: '/espace-membre', icon: <User className="w-4 h-4" /> },
+      { label: t('myCard'), href: '/espace-membre/carte', icon: <CreditCard className="w-4 h-4" /> },
+      { label: t('requestsAndPrayers'), href: '/espace-membre/prieres', icon: <HeartHandshake className="w-4 h-4" /> },
+    ],
+  };
+
+  if (role === 'ADMIN' || role === 'PASTOR_COUNCIL') {
     sections = [
       {
         title: t('navCategoryOverview'),
         items: [
           { label: t('dashboard'), href: '/admin', icon: <Shield className="w-4 h-4" /> },
+          { label: t('usersManagement'), href: '/admin/utilisateurs', icon: <User className="w-4 h-4" /> },
         ],
       },
       {
@@ -83,6 +93,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           { label: t('importData'), href: '/admin/import', icon: <FileSpreadsheet className="w-4 h-4" /> },
         ],
       },
+      personalSection,
     ];
   } else if (role === 'SECRETARY') {
     sections = [
@@ -113,6 +124,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           { label: t('importData'), href: '/secretariat/import', icon: <FileSpreadsheet className="w-4 h-4" /> },
         ],
       },
+      personalSection,
     ];
   } else if (role === 'CHILDREN_SECRETARY') {
     sections = [
@@ -124,6 +136,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           { label: t('anniversaries'), href: '/secretariat/anniversaires', icon: <HeartHandshake className="w-4 h-4" /> },
         ],
       },
+      personalSection,
     ];
   } else if (role === 'MINISTRY_LEADER') {
     sections = [
@@ -135,6 +148,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           { label: t('planning'), href: '/ministere/planning', icon: <Calendar className="w-4 h-4" /> },
         ],
       },
+      personalSection,
     ];
   } else if (role === 'MEMBER') {
     sections = [
@@ -152,6 +166,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
   const getRoleBadge = (r: string) => {
     switch (r) {
+      case 'ADMIN':
+        return <span className="bg-red-100 text-red-900 border border-red-300 text-[10px] px-2 py-0.5 rounded-full font-bold">{t('role_ADMIN')}</span>;
       case 'PASTOR_COUNCIL':
         return <span className="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] px-2 py-0.5 rounded-full font-bold">{t('role_PASTOR_COUNCIL')}</span>;
       case 'SECRETARY':

@@ -61,7 +61,7 @@ function LoginForm() {
           Portail SIG-EBJP
         </h1>
         <p className="text-xs text-slate-500 mt-1.5 max-w-xs mx-auto">
-          Église Baptiste Jérusalem de Pignon • Connectez-vous avec votre email ou votre numéro de téléphone
+          Église Baptiste Jérusalem de Pignon • Connectez-vous avec votre email, téléphone ou matricule (code d&apos;accès)
         </p>
       </div>
 
@@ -75,7 +75,7 @@ function LoginForm() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-            Email ou Téléphone
+            Identifiant (Email, Téléphone ou Matricule)
           </label>
           <div className="relative">
             <input
@@ -83,7 +83,7 @@ function LoginForm() {
               required
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="ex: pasteur@ebjpignon.org ou +509 3700-1111"
+              placeholder="ex: pasteur@ebjpignon.org ou EBJP-2019-0030"
               className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-church-600 focus:bg-white transition-all text-slate-900"
             />
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -95,7 +95,7 @@ function LoginForm() {
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-              Mot de passe
+              Mot de passe ou Code d&apos;accès
             </label>
             <Link
               href="/mot-de-passe-oublie"
@@ -110,7 +110,7 @@ function LoginForm() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder="•••••••• ou votre matricule"
               className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-church-600 focus:bg-white transition-all text-slate-900"
             />
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -146,6 +146,14 @@ function LoginForm() {
         <div className="grid grid-cols-2 gap-2 text-xs">
           <button
             type="button"
+            onClick={() => handleQuickFill('admin@ebjpignon.org', 'Admin2026!')}
+            className="col-span-2 p-2 bg-red-50 hover:bg-red-100 border border-red-200 text-red-900 rounded-lg text-left transition-colors"
+          >
+            <span className="font-bold block">⚡ 0. Administrateur Global</span>
+            <span className="text-[10px] text-red-700">Gestion globale, création des comptes staff & paroissiaux</span>
+          </button>
+          <button
+            type="button"
             onClick={() => handleQuickFill('pasteur@ebjpignon.org', 'Pasteur2026!')}
             className="p-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-lg text-left transition-colors"
           >
@@ -174,15 +182,15 @@ function LoginForm() {
             className="p-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 rounded-lg text-left transition-colors"
           >
             <span className="font-bold block">4. Resp. Ministère</span>
-            <span className="text-[10px] text-emerald-700">Jeunesse / JEP</span>
+            <span className="text-[10px] text-emerald-700">La Jeunesse / JEP</span>
           </button>
           <button
             type="button"
-            onClick={() => handleQuickFill('jean.baptiste@ebjpignon.org', 'Membre2026!')}
+            onClick={() => handleQuickFill('EBJP-2019-0030', 'EBJP-2019-0030')}
             className="col-span-2 p-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded-lg text-left transition-colors"
           >
-            <span className="font-bold block">5. Espace Membre</span>
-            <span className="text-[10px] text-slate-600">Jean Desrosiers • Carte, planning, requêtes</span>
+            <span className="font-bold block">5. Accès Membre (Code d&apos;accès / Matricule)</span>
+            <span className="text-[10px] text-slate-600">Jean Desrosiers • Connexion directe par Matricule</span>
           </button>
         </div>
       </div>

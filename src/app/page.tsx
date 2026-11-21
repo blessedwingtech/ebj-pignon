@@ -338,23 +338,23 @@ export default async function HomePage() {
 
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
             <span className="text-[11px] font-bold text-gold-600 uppercase tracking-wider block">Dimanche Soir</span>
-            <h4 className="font-bold text-slate-900 text-sm mt-1">Culte d&apos;Édification & Témoignages</h4>
+            <h4 className="font-bold text-slate-900 text-sm mt-1">Étude Biblique</h4>
             <p className="text-xs text-slate-500 flex items-center mt-2.5">
               <Clock className="w-3.5 h-3.5 mr-1.5 text-slate-400" /> 18h00 – 20h00
             </p>
           </div>
 
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <span className="text-[11px] font-bold text-gold-600 uppercase tracking-wider block">Mercredi Soir</span>
-            <h4 className="font-bold text-slate-900 text-sm mt-1">Réunion de Prière & Intercession</h4>
+            <span className="text-[11px] font-bold text-gold-600 uppercase tracking-wider block">Mercredi Matin</span>
+            <h4 className="font-bold text-slate-900 text-sm mt-1">Réunion de Jeûne & Intercession</h4>
             <p className="text-xs text-slate-500 flex items-center mt-2.5">
-              <Clock className="w-3.5 h-3.5 mr-1.5 text-slate-400" /> 17h30 – 19h30
+              <Clock className="w-3.5 h-3.5 mr-1.5 text-slate-400" /> 06h00 – 09h00
             </p>
           </div>
 
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
             <span className="text-[11px] font-bold text-gold-600 uppercase tracking-wider block">Vendredi Soir</span>
-            <h4 className="font-bold text-slate-900 text-sm mt-1">Étude Biblique & Enseignement</h4>
+            <h4 className="font-bold text-slate-900 text-sm mt-1">Réunion de Prière</h4>
             <p className="text-xs text-slate-500 flex items-center mt-2.5">
               <Clock className="w-3.5 h-3.5 mr-1.5 text-slate-400" /> 17h30 – 19h30
             </p>

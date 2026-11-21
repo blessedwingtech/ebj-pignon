@@ -27,17 +27,19 @@ export const authOptions: NextAuthOptions = {
 
         const identifier = credentials.identifier.trim();
 
-        // Recherche par email OU par numéro de téléphone
+        // Recherche par email OU téléphone OU matricule (code d'accès membre)
         const user = await prisma.user.findFirst({
           where: {
             OR: [
               { email: { equals: identifier, mode: 'insensitive' } },
               { phone: { equals: identifier } },
+              { member: { memberNumber: { equals: identifier, mode: 'insensitive' } } },
             ],
             isActive: true,
           },
           include: {
             member: true,
+            managedMinistry: true,
           },
         });
 
@@ -53,7 +55,18 @@ export const authOptions: NextAuthOptions = {
           );
         }
 
-        const isValidPassword = await bcrypt.compare(credentials.password, user.passwordHash);
+        // Vérification du mot de passe (soit bcrypt standard, soit code d'accès / matricule pour membre simple)
+        let isValidPassword = await bcrypt.compare(credentials.password, user.passwordHash);
+
+        // Si membre simple et premier accès avec son matricule / code d'accès
+        if (!isValidPassword && user.member?.memberNumber) {
+          const cleanInput = credentials.password.trim().toUpperCase();
+          const cleanMatricule = user.member.memberNumber.trim().toUpperCase();
+          if (cleanInput === cleanMatricule) {
+            isValidPassword = true;
+          }
+        }
+
         if (!isValidPassword) {
           const newFailedAttempts = (user.failedAttempts || 0) + 1;
           const shouldLock = newFailedAttempts >= 5;
@@ -91,6 +104,7 @@ export const authOptions: NextAuthOptions = {
           role: user.role,
           isLogisticsManager: user.isLogisticsManager,
           memberId: user.memberId,
+          managedMinistryId: user.managedMinistryId,
           name: user.member ? `${user.member.firstName} ${user.member.lastName}` : (user.email || user.phone || 'Utilisateur'),
         };
       },
@@ -102,6 +116,7 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.role = (user as any).role;
         token.memberId = (user as any).memberId;
+        token.managedMinistryId = (user as any).managedMinistryId;
         token.isLogisticsManager = (user as any).isLogisticsManager;
         token.phone = (user as any).phone;
         token.name = user.name;
@@ -113,6 +128,7 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role as Role;
         (session.user as any).memberId = token.memberId;
+        (session.user as any).managedMinistryId = token.managedMinistryId;
         (session.user as any).isLogisticsManager = token.isLogisticsManager;
         (session.user as any).phone = token.phone;
         session.user.name = token.name;

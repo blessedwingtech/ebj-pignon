@@ -22,11 +22,14 @@ export const translations = {
     neighborhoods: "Gestion des Quartiers",
 
     // Rôles
+    role_ADMIN: "Administrateur",
     role_PASTOR_COUNCIL: "Pasteur / Comité",
     role_SECRETARY: "Secrétariat Général",
     role_CHILDREN_SECRETARY: "Secrétariat Enfants (EDD)",
     role_MINISTRY_LEADER: "Responsable Ministère",
     role_MEMBER: "Membre",
+    usersManagement: "Gestion des Comptes",
+    personalSpace: "Mon Espace Membre",
 
     // Statuts d'Église
     churchStatus_BAPTIZED_MEMBER: "Membre baptisé",
@@ -149,11 +152,14 @@ export const translations = {
     neighborhoods: "Jesyon Katye yo",
 
     // Rôles
+    role_ADMIN: "Administratè",
     role_PASTOR_COUNCIL: "Pastè / Komite",
     role_SECRETARY: "Sekretarya Jeneral",
     role_CHILDREN_SECRETARY: "Sekretè Timoun (Lekòl Dimanch)",
     role_MINISTRY_LEADER: "Responsab Ministè",
     role_MEMBER: "Manb",
+    usersManagement: "Jesyon Kont yo",
+    personalSpace: "Espas Manb Mwen",
 
     // Statuts d'Église
     churchStatus_BAPTIZED_MEMBER: "Manb batize",

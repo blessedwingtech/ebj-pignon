@@ -8,11 +8,12 @@ generator client {
 }
 
 enum Role {
-  PASTOR_COUNCIL
-  SECRETARY
+  ADMIN              // Administrateur système (gestion globale et création des comptes)
+  PASTOR_COUNCIL     // Pasteur / Comité de direction
+  SECRETARY          // Secrétariat Général
   CHILDREN_SECRETARY // Secrétaire dédié au département des enfants / EDD
-  MINISTRY_LEADER
-  MEMBER
+  MINISTRY_LEADER    // Responsable de ministère (Jeunesse, Chorales, etc.)
+  MEMBER             // Membre simple
 }
 
 enum Gender {
@@ -64,11 +65,11 @@ enum FamilyRole {
 }
 
 enum ServiceType {
-  SUNDAY_MORNING
-  SUNDAY_EVENING
-  PRAYER_WEDNESDAY
-  BIBLE_STUDY_FRIDAY
-  SPECIAL
+  SUNDAY_MORNING    // Culte d'adoration (Dimanche matin)
+  SUNDAY_EVENING    // Étude biblique (Dimanche soir)
+  FASTING_WEDNESDAY // Jeûne & Intercession (Mercredi matin)
+  PRAYER_FRIDAY     // Réunion de prière (Vendredi soir)
+  SPECIAL           // Culte spécial / Conférence / Fête
 }
 
 enum AttendanceStatus {
@@ -128,6 +129,10 @@ model User {
 
   memberId           String?   @unique
   member             Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+
+  // Ministère assigné pour le rôle MINISTRY_LEADER
+  managedMinistryId  String?
+  managedMinistry    Ministry? @relation("ManagedMinistry", fields: [managedMinistryId], references: [id], onDelete: SetNull)
 
   pastoralNotes      PastoralNote[]
 
@@ -234,6 +239,7 @@ model Ministry {
 
   memberships MembershipInMinistry[]
   leaders     MinistryLeader[]
+  leaderUsers User[]                 @relation("ManagedMinistry")
 
   @@map("ministries")
 }
