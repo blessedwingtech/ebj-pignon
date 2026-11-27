@@ -9,7 +9,7 @@ import Link from 'next/link';
 
 export default async function AdminNewMemberPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user || (session.user as any).role !== 'PASTOR_COUNCIL') {
+  if (!session?.user || !['ADMIN', 'PASTOR_COUNCIL'].includes((session.user as any).role)) {
     redirect('/connexion');
   }
 

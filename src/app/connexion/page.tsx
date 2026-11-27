@@ -1,20 +1,47 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
-import { signIn } from 'next-auth/react';
+import React, { useState, Suspense, useEffect } from 'react';
+import { signIn, useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Church, Lock, Phone, Mail, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
+import { Church, Lock, Phone, Mail, AlertCircle, Loader2, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
+  const callbackUrl = searchParams.get('callbackUrl');
+  const { data: session, status } = useSession();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const getDestinationUrl = (role?: string, isLogistics?: boolean, email?: string | null) => {
+    if (callbackUrl && callbackUrl !== '/' && callbackUrl !== '/connexion') {
+      return callbackUrl;
+    }
+    if (role === 'PASTOR_COUNCIL') return '/pasteur';
+    if (role === 'ADMIN') return '/admin';
+    if (isLogistics) return '/logistique';
+    if (role === 'SECRETARY') return '/secretariat/membres';
+    if (role === 'CHILDREN_SECRETARY') return '/secretariat/enfants/membres';
+    if (role === 'MINISTRY_LEADER') return '/ministere';
+    return '/espace-membre';
+  };
+
+  // Redirection immédiate si déjà connecté
+  useEffect(() => {
+    if (status === 'authenticated' && session?.user && !isSuccess) {
+      setIsSuccess(true);
+      const role = (session.user as any)?.role;
+      const isLogistics = (session.user as any)?.isLogisticsManager;
+      const email = session.user?.email;
+      const dest = getDestinationUrl(role, isLogistics, email);
+      router.replace(dest);
+    }
+  }, [status, session, isSuccess, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,13 +62,26 @@ function LoginForm() {
 
       if (res?.error) {
         setError('Identifiant ou mot de passe incorrect.');
+        setLoading(false);
       } else {
-        router.push(callbackUrl);
-        router.refresh();
+        // Succès immédiat : afficher l'état de redirection et naviguer sans rechargement complet
+        setIsSuccess(true);
+        try {
+          const sessionRes = await fetch('/api/auth/session');
+          const sessionData = await sessionRes.json();
+          const userRole = sessionData?.user?.role;
+          const isLogistics = sessionData?.user?.isLogisticsManager;
+          const userEmail = sessionData?.user?.email;
+          const dest = getDestinationUrl(userRole, isLogistics, userEmail);
+          router.replace(dest);
+          router.refresh();
+        } catch {
+          router.replace('/espace-membre');
+          router.refresh();
+        }
       }
     } catch (err) {
       setError('Erreur réseau. Veuillez réessayer.');
-    } finally {
       setLoading(false);
     }
   };
@@ -50,6 +90,26 @@ function LoginForm() {
     setIdentifier(id);
     setPassword(pass);
   };
+
+  if (isSuccess || status === 'authenticated') {
+    return (
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200/80 p-8 sm:p-10 text-center animate-in fade-in zoom-in-95 duration-200">
+        <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4 shadow-sm">
+          <CheckCircle2 className="w-9 h-9" />
+        </div>
+        <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+          Connexion Réussie
+        </h2>
+        <p className="text-xs text-slate-500 mt-2 font-medium">
+          Bienvenue sur le SIG-EBJP. Chargement de votre espace de travail...
+        </p>
+        <div className="flex items-center justify-center gap-2.5 mt-6 text-church-900 font-bold text-xs bg-church-50 py-2.5 px-4 rounded-xl border border-church-200">
+          <Loader2 className="w-4 h-4 animate-spin text-church-800" />
+          <span>Accès sécurisé en cours...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 p-7 sm:p-9 relative overflow-hidden">
@@ -150,7 +210,7 @@ function LoginForm() {
             className="col-span-2 p-2 bg-red-50 hover:bg-red-100 border border-red-200 text-red-900 rounded-lg text-left transition-colors"
           >
             <span className="font-bold block">⚡ 0. Administrateur Global</span>
-            <span className="text-[10px] text-red-700">Gestion globale, création des comptes staff & paroissiaux</span>
+            <span className="text-[10px] text-red-700">Gestion globale, création des comptes staff & membres de l&apos;Église</span>
           </button>
           <button
             type="button"
@@ -158,7 +218,7 @@ function LoginForm() {
             className="p-2 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-lg text-left transition-colors"
           >
             <span className="font-bold block">1. Pasteur</span>
-            <span className="text-[10px] text-amber-700">Comité & Direction</span>
+            <span className="text-[10px] text-amber-700">Comité & Direction Ecclésiale</span>
           </button>
           <button
             type="button"
@@ -166,15 +226,15 @@ function LoginForm() {
             className="p-2 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 rounded-lg text-left transition-colors"
           >
             <span className="font-bold block">2. Secrétariat</span>
-            <span className="text-[10px] text-blue-700">Dossiers & Cultes</span>
+            <span className="text-[10px] text-blue-700">Dossiers & Registres</span>
           </button>
           <button
             type="button"
             onClick={() => handleQuickFill('edd.secretaire@ebjpignon.org', 'Secretariat2026!')}
             className="p-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 rounded-lg text-left transition-colors"
           >
-            <span className="font-bold block">3. Secr. Enfants</span>
-            <span className="text-[10px] text-purple-700">École Dimanche (EDD)</span>
+            <span className="font-bold block">3. Département des Enfants</span>
+            <span className="text-[10px] text-purple-700">Direction & Fiches Enfants</span>
           </button>
           <button
             type="button"
@@ -186,10 +246,18 @@ function LoginForm() {
           </button>
           <button
             type="button"
+            onClick={() => handleQuickFill('logistique@ebjpignon.org', 'Secretariat2026!')}
+            className="col-span-2 p-2 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400 text-amber-950 rounded-lg text-left transition-colors"
+          >
+            <span className="font-bold block">🚚 5. Responsable Logistique</span>
+            <span className="text-[10px] text-amber-800">Anniversaires, vœux WhatsApp, affiches HD & calendrier annuel</span>
+          </button>
+          <button
+            type="button"
             onClick={() => handleQuickFill('EBJP-2019-0030', 'EBJP-2019-0030')}
             className="col-span-2 p-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded-lg text-left transition-colors"
           >
-            <span className="font-bold block">5. Accès Membre (Code d&apos;accès / Matricule)</span>
+            <span className="font-bold block">6. Accès Membre (Code d&apos;accès / Matricule)</span>
             <span className="text-[10px] text-slate-600">Jean Desrosiers • Connexion directe par Matricule</span>
           </button>
         </div>

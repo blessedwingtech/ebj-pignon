@@ -41,6 +41,7 @@ export default async function MemberDirectoryPage({
       firstName: true,
       lastName: true,
       photoUrl: true,
+      isPhotoPublic: true,
       neighborhood: true,
       status: true,
       memberships: {
@@ -89,7 +90,7 @@ export default async function MemberDirectoryPage({
             className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col items-center text-center space-y-2 hover:shadow-md transition-shadow"
           >
             <div className="w-16 h-16 rounded-2xl bg-church-900 text-white flex items-center justify-center font-bold text-lg shadow">
-              {m.photoUrl ? (
+              {m.photoUrl && m.isPhotoPublic !== false ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img src={m.photoUrl} alt="" className="w-full h-full object-cover rounded-2xl" />
               ) : (

@@ -13,7 +13,7 @@ export default async function SecretaryDemandesPage() {
   }
 
   const role = (session.user as any).role;
-  if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+  if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
     redirect('/connexion');
   }
 

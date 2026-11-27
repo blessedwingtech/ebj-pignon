@@ -137,6 +137,7 @@ export default function MemberEditForm({
   };
 
   const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  const isChild = formData.ageCategory === 'CHILD';
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -168,11 +169,13 @@ export default function MemberEditForm({
             <input type="text" value={formData.firstName} onChange={(e) => handleChange('firstName', e.target.value)}
               className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-church-500 focus:border-church-500" required />
           </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('maidenName')}</label>
-            <input type="text" value={formData.maidenName} onChange={(e) => handleChange('maidenName', e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-church-500 focus:border-church-500" />
-          </div>
+          {formData.gender === 'FEMALE' && !isChild && (
+            <div>
+              <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('maidenName')}</label>
+              <input type="text" value={formData.maidenName} onChange={(e) => handleChange('maidenName', e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-church-500 focus:border-church-500" />
+            </div>
+          )}
           <div>
             <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('birthDate')} *</label>
             <input type="date" value={formData.birthDate} onChange={(e) => handleChange('birthDate', e.target.value)}
@@ -193,7 +196,7 @@ export default function MemberEditForm({
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <h3 className="text-sm font-bold text-slate-900 flex items-center border-b border-slate-100 pb-3">
           <Phone className="w-4 h-4 mr-2 text-church-700" />
-          2. Contact
+          2. {isChild ? 'Contact & Parents' : 'Contact'}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
@@ -253,66 +256,97 @@ export default function MemberEditForm({
               <option value="CHILD">{t('age_CHILD')}</option>
             </select>
           </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('maritalStatus')}</label>
-            <select value={formData.maritalStatus} onChange={(e) => handleChange('maritalStatus', e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
-              <option value="SINGLE">{t('marital_SINGLE')}</option>
-              <option value="MARRIED">{t('marital_MARRIED')}</option>
-              <option value="WIDOWED">{t('marital_WIDOWED')}</option>
-              <option value="DIVORCED">{t('marital_DIVORCED')}</option>
-              <option value="COMMON_LAW">{t('marital_COMMON_LAW')}</option>
-              <option value="ENGAGED">{t('marital_ENGAGED')}</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('conversionDate')}</label>
-            <input type="date" value={formData.conversionDate} onChange={(e) => handleChange('conversionDate', e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
-          </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('baptismDate')}</label>
-            <input type="date" value={formData.baptismDate} onChange={(e) => handleChange('baptismDate', e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
-          </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('weddingDate')}</label>
-            <input type="date" value={formData.weddingDate} onChange={(e) => handleChange('weddingDate', e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
-          </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('churchRole')}</label>
-            <input type="text" value={formData.churchRole} onChange={(e) => handleChange('churchRole', e.target.value)}
-              placeholder="Diacre, Choriste, Moniteur..." className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
-          </div>
+          {!isChild ? (
+            <>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('maritalStatus')}</label>
+                <select value={formData.maritalStatus} onChange={(e) => handleChange('maritalStatus', e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+                  <option value="SINGLE">{t('marital_SINGLE')}</option>
+                  <option value="MARRIED">{t('marital_MARRIED')}</option>
+                  <option value="WIDOWED">{t('marital_WIDOWED')}</option>
+                  <option value="DIVORCED">{t('marital_DIVORCED')}</option>
+                  <option value="COMMON_LAW">{t('marital_COMMON_LAW')}</option>
+                  <option value="ENGAGED">{t('marital_ENGAGED')}</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('conversionDate')}</label>
+                <input type="date" value={formData.conversionDate} onChange={(e) => handleChange('conversionDate', e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('baptismDate')}</label>
+                <input type="date" value={formData.baptismDate} onChange={(e) => handleChange('baptismDate', e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('weddingDate')}</label>
+                <input type="date" value={formData.weddingDate} onChange={(e) => handleChange('weddingDate', e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('churchRole')}</label>
+                <input type="text" value={formData.churchRole} onChange={(e) => handleChange('churchRole', e.target.value)}
+                  placeholder="Diacre, Choriste, Moniteur..." className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+              </div>
+            </>
+          ) : (
+            <div>
+              <label className="text-[11px] font-bold text-purple-900 uppercase block mb-1">Tranche d&apos;âge EDD</label>
+              <select value={formData.churchRole} onChange={(e) => handleChange('churchRole', e.target.value)}
+                className="w-full border border-purple-300 bg-purple-50/60 rounded-xl px-3 py-2.5 text-sm font-medium">
+                <option value="Pouponnière (0 - 2 ans)">Pouponnière (0 - 2 ans)</option>
+                <option value="Éveil (3 - 5 ans)">Éveil (3 - 5 ans)</option>
+                <option value="Primaires (6 - 8 ans)">Primaires (6 - 8 ans)</option>
+                <option value="Juniors (9 - 11 ans)">Juniors (9 - 11 ans)</option>
+                <option value="Ados (12 - 14 ans)">Ados (12 - 14 ans)</option>
+              </select>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Section 4 — Situation Sociale */}
+      {/* Section 4 — Situation Sociale ou Scolarité */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <h3 className="text-sm font-bold text-slate-900 flex items-center border-b border-slate-100 pb-3">
           <Briefcase className="w-4 h-4 mr-2 text-church-700" />
-          4. {t('activitySector')}
+          {isChild ? '4. Scolarité & Santé' : `4. ${t('activitySector')}`}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('activitySector')}</label>
-            <select value={formData.activitySector} onChange={(e) => handleChange('activitySector', e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
-              <option value="">— Sélectionner —</option>
-              <option value="COMMERCE">{t('act_COMMERCE')}</option>
-              <option value="FARMER">{t('act_FARMER')}</option>
-              <option value="STUDENT_SCHOOL">{t('act_STUDENT_SCHOOL')}</option>
-              <option value="STUDENT_UNIVERSITY">{t('act_STUDENT_UNIVERSITY')}</option>
-              <option value="EMPLOYEE">{t('act_EMPLOYEE')}</option>
-              <option value="OTHER">{t('act_OTHER')}</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('occupationDetails')}</label>
-            <input type="text" value={formData.occupationDetails} onChange={(e) => handleChange('occupationDetails', e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
-          </div>
+          {!isChild ? (
+            <>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('activitySector')}</label>
+                <select value={formData.activitySector} onChange={(e) => handleChange('activitySector', e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm">
+                  <option value="">— Sélectionner —</option>
+                  <option value="COMMERCE">{t('act_COMMERCE')}</option>
+                  <option value="FARMER">{t('act_FARMER')}</option>
+                  <option value="STUDENT_SCHOOL">{t('act_STUDENT_SCHOOL')}</option>
+                  <option value="STUDENT_UNIVERSITY">{t('act_STUDENT_UNIVERSITY')}</option>
+                  <option value="EMPLOYEE">{t('act_EMPLOYEE')}</option>
+                  <option value="OTHER">{t('act_OTHER')}</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('occupationDetails')}</label>
+                <input type="text" value={formData.occupationDetails} onChange={(e) => handleChange('occupationDetails', e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('nationalId')}</label>
+                <input type="text" value={formData.nationalId} onChange={(e) => handleChange('nationalId', e.target.value)}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+              </div>
+            </>
+          ) : (
+            <div>
+              <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">École ou garderie</label>
+              <input type="text" value={formData.occupationDetails} onChange={(e) => handleChange('occupationDetails', e.target.value)}
+                placeholder="ex: Collège Chrétien de Pignon, 3e AF" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+            </div>
+          )}
           <div>
             <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('bloodGroup')}</label>
             <select value={formData.bloodGroup} onChange={(e) => handleChange('bloodGroup', e.target.value)}
@@ -320,11 +354,6 @@ export default function MemberEditForm({
               <option value="">— Sélectionner —</option>
               {bloodGroups.map((bg) => (<option key={bg} value={bg}>{bg}</option>))}
             </select>
-          </div>
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">{t('nationalId')}</label>
-            <input type="text" value={formData.nationalId} onChange={(e) => handleChange('nationalId', e.target.value)}
-              className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
           </div>
           <div>
             <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Statut Membre</label>
@@ -366,9 +395,12 @@ export default function MemberEditForm({
           </div>
         </div>
         <div>
-          <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">Notes / Remarques</label>
+          <label className="text-[11px] font-bold text-slate-500 uppercase block mb-1">
+            {isChild ? 'Remarques de Santé & Allergies (Confidentiel)' : 'Notes / Remarques'}
+          </label>
           <textarea value={formData.notes} onChange={(e) => handleChange('notes', e.target.value)}
-            rows={2} className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+            rows={2} placeholder={isChild ? "Allergies, traitement médical ou consignes particulières..." : ""}
+            className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
         </div>
       </div>
 

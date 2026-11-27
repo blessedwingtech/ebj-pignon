@@ -154,7 +154,7 @@ export default function MemberRequestsForms() {
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-sm">Demande d&apos;Attestation Paroissiale</h3>
+              <h3 className="font-bold text-slate-900 text-sm">Demande d&apos;Attestation Ecclésiale</h3>
               <p className="text-[11px] text-slate-500">Transmis au secrétariat pour établissement</p>
             </div>
           </div>

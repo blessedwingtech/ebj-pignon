@@ -15,20 +15,23 @@ import {
   Home,
 } from 'lucide-react';
 import { formatDateFrench, calculateAge, isMinor } from '@/lib/member-utils';
+import Pagination from '@/components/Pagination';
 
 export default async function AdminMembersPage({
   searchParams,
 }: {
-  searchParams: { q?: string; status?: string; neighborhood?: string };
+  searchParams: { q?: string; status?: string; neighborhood?: string; page?: string };
 }) {
   const session = await getServerSession(authOptions);
-  if (!session?.user || (session.user as any).role !== 'PASTOR_COUNCIL') {
+  if (!session?.user || !['ADMIN', 'PASTOR_COUNCIL'].includes((session.user as any).role)) {
     redirect('/connexion');
   }
 
   const query = searchParams.q || '';
   const statusFilter = searchParams.status || '';
   const neighborhoodFilter = searchParams.neighborhood || '';
+  const page = Math.max(1, parseInt(searchParams.page || '1', 10));
+  const pageSize = 20;
 
   const whereClause: any = {};
 
@@ -49,26 +52,32 @@ export default async function AdminMembersPage({
     whereClause.neighborhood = neighborhoodFilter;
   }
 
-  const members = await prisma.member.findMany({
-    where: whereClause,
-    include: {
-      family: true,
-      memberships: {
-        include: {
-          ministry: true,
+  const [totalCount, members, neighborhoods] = await Promise.all([
+    prisma.member.count({ where: whereClause }),
+    prisma.member.findMany({
+      where: whereClause,
+      include: {
+        family: true,
+        memberships: {
+          include: {
+            ministry: true,
+          },
         },
       },
-    },
-    orderBy: [
-      { lastName: 'asc' },
-      { firstName: 'asc' },
-    ],
-  });
+      orderBy: [
+        { lastName: 'asc' },
+        { firstName: 'asc' },
+      ],
+      take: pageSize,
+      skip: (page - 1) * pageSize,
+    }),
+    prisma.neighborhood.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    }),
+  ]);
 
-  const neighborhoods = await prisma.neighborhood.findMany({
-    select: { id: true, name: true },
-    orderBy: { name: 'asc' },
-  });
+  const totalPages = Math.ceil(totalCount / pageSize);
 
   return (
     <div className="space-y-6">
@@ -79,7 +88,7 @@ export default async function AdminMembersPage({
             Dossiers des Membres & Familles
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            {members.length} membre(s) répertorié(s) selon vos critères de recherche
+            {totalCount} membre(s) répertorié(s) selon vos critères de recherche
           </p>
         </div>
 
@@ -262,6 +271,18 @@ export default async function AdminMembersPage({
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="p-4 border-t border-slate-100 bg-slate-50/50">
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            totalItems={totalCount}
+            pageSize={pageSize}
+            basePath="/admin/membres"
+            queryParams={{ q: query, status: statusFilter, neighborhood: neighborhoodFilter }}
+          />
         </div>
       </div>
     </div>

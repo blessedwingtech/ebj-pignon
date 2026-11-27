@@ -60,9 +60,9 @@ export default async function HomePage() {
   let primaryPortalLink = '/connexion';
   let primaryPortalLabel = 'Se Connecter';
 
-  if (role === 'PASTOR_COUNCIL') {
+  if (role === 'ADMIN' || role === 'PASTOR_COUNCIL') {
     primaryPortalLink = '/admin';
-    primaryPortalLabel = 'Espace Pastoral & Direction';
+    primaryPortalLabel = role === 'ADMIN' ? 'Espace Administration' : 'Espace Pastoral & Direction';
   } else if (role === 'SECRETARY') {
     primaryPortalLink = '/secretariat/membres';
     primaryPortalLabel = 'Espace Secrétariat';
@@ -86,85 +86,109 @@ export default async function HomePage() {
         />
       )}
 
-      {/* 2. Hero Section moderne et prestigieuse */}
+      {/* 2. Hero Section moderne et prestigieuse (Grille 2 colonnes équilibrée) */}
       <section className="relative overflow-hidden bg-gradient-to-br from-church-950 via-church-900 to-slate-900 text-white rounded-3xl p-6 sm:p-10 lg:p-12 shadow-2xl border border-church-700/60">
         {/* Cercles lumineux d'arrière-plan */}
         <div className="absolute top-0 right-0 -mr-16 -mt-16 w-80 h-80 rounded-full bg-gold-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-20 w-72 h-72 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-1/4 -mb-20 w-72 h-72 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 max-w-4xl space-y-6">
-          {/* Badge institutionnel */}
-          <div className="inline-flex items-center space-x-2 bg-gold-500/20 border border-gold-400/40 text-gold-300 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide">
-            <Church className="w-4 h-4 text-gold-400" />
-            <span>Église Baptiste Jérusalem de Pignon</span>
-            <span className="text-church-400">•</span>
-            <span className="text-gold-200">Fondée sur la Parole</span>
-          </div>
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Colonne gauche : Identité, Titre, Sous-titre & Actions */}
+          <div className="lg:col-span-7 space-y-6">
+            {/* Badge institutionnel */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold-500/15 border border-gold-400/30 text-gold-300 text-xs font-semibold backdrop-blur-sm">
+              <Church className="w-4 h-4 text-gold-400 shrink-0" />
+              <span>Église Baptiste Jérusalem de Pignon</span>
+              <span className="text-church-400">•</span>
+              <span className="text-gold-200/90 font-medium">Fondée sur la Parole</span>
+            </div>
 
-          {/* Titre principal */}
-          <div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight text-white">
-              Système d&apos;Information & de Gestion Paroissiale
-            </h1>
-            <p className="mt-3 text-sm sm:text-base text-church-200 leading-relaxed max-w-2xl font-normal">
-              La plateforme numérique unifiée de l&apos;EBJP pour l&apos;encadrement pastoral, le recensement des familles, le pointage des cultes et la communion fraternelle au cœur de la ville de Pignon.
-            </p>
-          </div>
-
-          {/* VERSET DE BASE DE L'ÉGLISE (DANIEL 2:21) MIS EN MAJESTÉ */}
-          <div className="bg-white/10 backdrop-blur-md border border-gold-400/30 rounded-2xl p-4 sm:p-5 max-w-2xl relative shadow-inner">
-            <div className="flex items-start space-x-3.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-gold-500 to-amber-300 flex items-center justify-center text-church-950 font-black shrink-0 mt-0.5 shadow">
-                <BookOpen className="w-5 h-5" />
-              </div>
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-gold-400 block">
-                  Texte de Base de l&apos;Église
+            {/* Titre principal clair et direct */}
+            <div>
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-white leading-[1.15]">
+                Église Baptiste Jérusalem
+                <span className="block mt-1.5 bg-gradient-to-r from-amber-300 via-gold-400 to-amber-200 bg-clip-text text-transparent font-black">
+                  de Pignon
                 </span>
-                <p className="text-xs sm:text-sm text-gold-100 font-serif italic leading-relaxed">
-                  « C&apos;est lui qui change les temps et les circonstances, qui renverse et qui établit les rois, qui donne la sagesse aux sages et la science à ceux qui ont de l&apos;intelligence. »
-                </p>
-                <span className="text-[11px] font-bold text-gold-300 block">
-                  — Daniel 2:21
-                </span>
-              </div>
+              </h1>
+              <p className="mt-4 text-base sm:text-lg text-church-100 font-semibold leading-snug max-w-xl">
+                Système de gestion et d&apos;information de l&apos;Église Baptiste
+              </p>
+              <p className="mt-2 text-sm text-church-200/80 leading-relaxed max-w-xl font-normal">
+                Gestion des membres et des familles, suivi des présences aux cultes, ministères et registres officiels.
+              </p>
+            </div>
+
+            {/* Boutons d'action */}
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <Link
+                href={primaryPortalLink}
+                className="inline-flex items-center gap-2.5 bg-gradient-to-r from-gold-500 to-amber-400 hover:from-gold-400 hover:to-amber-300 text-church-950 px-6 py-3.5 rounded-xl font-extrabold text-sm sm:text-base shadow-lg transition-all hover:scale-[1.02]"
+              >
+                <span>{primaryPortalLabel}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+
+              {session && role === 'MEMBER' && (
+                <Link
+                  href="/espace-membre/carte"
+                  className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-5 py-3.5 rounded-xl font-bold text-sm border border-white/20 transition-all backdrop-blur-sm"
+                >
+                  <CreditCard className="w-4 h-4 text-gold-400" />
+                  <span>Ma Carte de Membre</span>
+                </Link>
+              )}
+
+              {session && role !== 'MEMBER' && (
+                <Link
+                  href="/espace-membre"
+                  className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-5 py-3.5 rounded-xl font-bold text-sm border border-white/20 transition-all backdrop-blur-sm"
+                >
+                  <Users className="w-4 h-4 text-gold-300" />
+                  <span>Mon Espace Membre</span>
+                </Link>
+              )}
             </div>
           </div>
 
-          {/* Boutons d'action */}
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Link
-              href={primaryPortalLink}
-              className="flex items-center space-x-2 bg-gradient-to-r from-gold-500 to-amber-400 hover:from-gold-400 hover:to-amber-300 text-church-950 px-6 py-3.5 rounded-xl font-extrabold text-sm sm:text-base shadow-lg transition-all hover:scale-[1.02]"
-            >
-              <span>{primaryPortalLabel}</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+          {/* Colonne droite : Carte flottante du Texte Fondateur (Daniel 2:21) */}
+          <div className="lg:col-span-5">
+            <div className="bg-white/[0.07] backdrop-blur-md border border-gold-400/30 rounded-3xl p-6 shadow-2xl relative overflow-hidden group hover:border-gold-400/50 transition-all">
+              <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gold-400/10 blur-2xl pointer-events-none" />
 
-            {session && role === 'MEMBER' && (
-              <Link
-                href="/espace-membre/carte"
-                className="flex items-center space-x-2 bg-white/10 hover:bg-white/20 text-white px-5 py-3.5 rounded-xl font-bold text-sm border border-white/20 transition-all"
-              >
-                <CreditCard className="w-4 h-4 text-gold-400" />
-                <span>Ma Carte de Membre</span>
-              </Link>
-            )}
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-gold-500 to-amber-300 flex items-center justify-center text-church-950 shadow shrink-0">
+                    <BookOpen className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gold-300 block leading-tight">
+                      Texte Fondateur • EBJP
+                    </span>
+                    <span className="text-[11px] font-semibold text-church-200/80">
+                      Parole de Référence
+                    </span>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-200 text-[11px] font-extrabold tracking-wide whitespace-nowrap">
+                  Daniel 2:21
+                </span>
+              </div>
 
-            {!session && (
-              <Link
-                href="/connexion"
-                className="flex items-center space-x-2 bg-white/10 hover:bg-white/20 text-white px-5 py-3.5 rounded-xl font-bold text-sm border border-white/20 transition-all"
-              >
-                <Users className="w-4 h-4" />
-                <span>Accès Membre & Staff</span>
-              </Link>
-            )}
+              <blockquote className="text-sm sm:text-[15px] text-gold-50/95 font-serif italic leading-relaxed border-l-2 border-gold-400/60 pl-4 py-1">
+                « C&apos;est lui qui change les temps et les circonstances, qui renverse et qui établit les rois, qui donne la sagesse aux sages et la science à ceux qui ont de l&apos;intelligence. »
+              </blockquote>
+
+              <div className="mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-church-200/80">
+                <span className="font-semibold text-gold-200/90">Convention Baptiste d&apos;Haïti</span>
+                <span>Pignon, Dép. du Nord</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Filigrane d'église en arrière plan */}
-        <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none transform translate-x-12 translate-y-12">
+        {/* Filigrane d'église discret en arrière-plan */}
+        <div className="absolute right-0 bottom-0 opacity-[0.04] pointer-events-none transform translate-x-12 translate-y-12">
           <Church className="w-96 h-96 text-white" />
         </div>
       </section>
@@ -184,10 +208,10 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 4. Métriques vivantes de la paroisse */}
+      {/* 4. Métriques vivantes de l'Église */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-3.5">
-          <div className="w-11 h-11 rounded-xl bg-church-50 text-church-900 flex items-center justify-center shrink-0">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center space-x-3.5">
+          <div className="w-11 h-11 rounded-xl bg-church-50 text-church-900 border border-church-100 flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div>
@@ -196,18 +220,18 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-3.5">
-          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center shrink-0">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center space-x-3.5">
+          <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-800 border border-amber-100 flex items-center justify-center shrink-0">
             <Home className="w-5 h-5" />
           </div>
           <div>
             <span className="text-xl sm:text-2xl font-black text-slate-900 block leading-tight">{totalFamilies}</span>
-            <span className="text-[11px] font-semibold text-slate-500">Foyers & Familles</span>
+            <span className="text-[11px] font-semibold text-slate-500">Foyers &amp; Familles</span>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-3.5">
-          <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-800 flex items-center justify-center shrink-0">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center space-x-3.5">
+          <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-800 border border-blue-100 flex items-center justify-center shrink-0">
             <MapPin className="w-5 h-5" />
           </div>
           <div>
@@ -216,8 +240,8 @@ export default async function HomePage() {
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-3.5">
-          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center space-x-3.5">
+          <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-100 flex items-center justify-center shrink-0">
             <CheckCircle className="w-5 h-5" />
           </div>
           <div>

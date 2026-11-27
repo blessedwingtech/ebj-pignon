@@ -14,7 +14,12 @@ export default async function SecretaryNewMemberPage() {
   }
 
   const role = (session.user as any).role;
-  if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+  if (
+    role !== 'ADMIN' &&
+    role !== 'PASTOR_COUNCIL' &&
+    role !== 'SECRETARY' &&
+    role !== 'CHILDREN_SECRETARY'
+  ) {
     redirect('/connexion');
   }
 
@@ -48,7 +53,7 @@ export default async function SecretaryNewMemberPage() {
           Secrétariat — Enregistrement d&apos;un Nouveau Membre
         </h1>
         <p className="text-xs text-slate-500">
-          Création du dossier administratif et attribution du matricule paroissial
+          Création du dossier administratif et attribution du matricule ecclésial officiel
         </p>
       </div>
 

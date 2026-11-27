@@ -26,7 +26,7 @@ export default async function ChildrenSecretaryMembersPage({
   }
 
   const role = (session.user as any).role;
-  if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY' && role !== 'CHILDREN_SECRETARY') {
+  if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY' && role !== 'CHILDREN_SECRETARY') {
     redirect('/connexion');
   }
 
@@ -60,7 +60,7 @@ export default async function ChildrenSecretaryMembersPage({
     whereClause.neighborhood = neighborhoodFilter;
   }
 
-  const [children, neighborhoods] = await Promise.all([
+  const [children, neighborhoods, presentationsCount] = await Promise.all([
     prisma.member.findMany({
       where: whereClause,
       include: {
@@ -70,7 +70,39 @@ export default async function ChildrenSecretaryMembersPage({
       orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
     }),
     prisma.neighborhood.findMany({ orderBy: { name: 'asc' } }),
+    (prisma as any).childPresentation?.count ? (prisma as any).childPresentation.count() : 0,
   ]);
+
+  const settings = await prisma.churchSettings.findUnique({
+    where: { id: 'default' },
+  });
+  const nurseryMax = settings?.nurseryMaxAge ?? 2;
+  const earlyChildhoodMax = settings?.earlyChildhoodMaxAge ?? 5;
+  const primaryMax = settings?.primaryMaxAge ?? 8;
+  const childExitAge = settings?.childExitAge ?? 12;
+
+  let boys = 0;
+  let girls = 0;
+  let bracket0to2 = 0;
+  let bracket3to5 = 0;
+  let bracket6to8 = 0;
+  let bracket9to11 = 0;
+  let eligibleForTransition = 0;
+
+  for (const c of children) {
+    if (c.gender === 'MALE') boys++;
+    else girls++;
+
+    const a = calculateAge(c.birthDate);
+    if (a <= nurseryMax) bracket0to2++;
+    else if (a <= earlyChildhoodMax) bracket3to5++;
+    else if (a <= primaryMax) bracket6to8++;
+    else bracket9to11++;
+
+    if (a >= childExitAge - 1) {
+      eligibleForTransition++;
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -79,20 +111,107 @@ export default async function ChildrenSecretaryMembersPage({
         <div>
           <h1 className="text-2xl font-black text-slate-900 flex items-center">
             <Baby className="w-7 h-7 mr-2.5 text-purple-700" />
-            École du Dimanche (EDD) — Enfants & Juniors
+            Département des Enfants
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Gestion des effectifs mineurs (&lt; 18 ans) et suivi des classes de l&apos;Église Baptiste Jérusalem de Pignon
+            Gestion pastorale des enfants, suivi des familles, présentations au temple et passerelle vers la Jeunesse
           </p>
         </div>
 
-        <Link
-          href="/secretariat/membres/nouveau"
-          className="inline-flex items-center space-x-2 bg-purple-700 hover:bg-purple-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-sm transition-colors"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>Inscrire un Enfant</span>
-        </Link>
+        <div className="flex items-center space-x-2">
+          <Link
+            href="/secretariat/enfants/transitions"
+            className="inline-flex items-center space-x-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3.5 py-2.5 rounded-xl text-xs transition-colors"
+          >
+            <span>Passerelle Jeunesse</span>
+            {eligibleForTransition > 0 && (
+              <span className="bg-purple-700 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">
+                {eligibleForTransition}
+              </span>
+            )}
+          </Link>
+
+          <Link
+            href="/secretariat/enfants/nouveau"
+            className="inline-flex items-center space-x-2 bg-purple-700 hover:bg-purple-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-sm transition-colors"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Inscrire un Enfant</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Statistiques Détaillées du Département des Enfants */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block">
+            0 - {nurseryMax} ans (Pouponnière)
+          </span>
+          <span className="text-2xl font-black text-slate-900 mt-1 block">{bracket0to2}</span>
+          <span className="text-[10px] text-slate-400">Bébés & Berceau</span>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block">
+            {nurseryMax + 1} - {earlyChildhoodMax} ans (Petite Enfance)
+          </span>
+          <span className="text-2xl font-black text-slate-900 mt-1 block">{bracket3to5}</span>
+          <span className="text-[10px] text-slate-400">Éveil à la foi</span>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block">
+            {earlyChildhoodMax + 1} - {primaryMax} ans (Primaires)
+          </span>
+          <span className="text-2xl font-black text-slate-900 mt-1 block">{bracket6to8}</span>
+          <span className="text-[10px] text-slate-400">Apprentissage biblique</span>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 block">
+            {primaryMax + 1} - {childExitAge} ans (Juniors)
+          </span>
+          <span className="text-2xl font-black text-slate-900 mt-1 block">{bracket9to11}</span>
+          <span className="text-[10px] text-slate-400">Pré-adolescence chrétienne</span>
+        </div>
+      </div>
+
+      {/* Synthèse Garçons / Filles & Présentations */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 block">Garçons</span>
+            <span className="text-xl font-black text-blue-950 mt-0.5 block">{boys}</span>
+          </div>
+          <span className="text-xs font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+            {children.length > 0 ? Math.round((boys / children.length) * 100) : 0}%
+          </span>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-pink-800 block">Filles</span>
+            <span className="text-xl font-black text-pink-950 mt-0.5 block">{girls}</span>
+          </div>
+          <span className="text-xs font-bold text-pink-700 bg-pink-100 px-2 py-0.5 rounded-full">
+            {children.length > 0 ? Math.round((girls / children.length) * 100) : 0}%
+          </span>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-purple-800 block">
+              Présentations au Temple
+            </span>
+            <span className="text-xl font-black text-purple-950 mt-0.5 block">{presentationsCount}</span>
+          </div>
+          <Link
+            href="/secretariat/registres?tab=presentations"
+            className="text-[11px] font-bold text-purple-800 hover:underline"
+          >
+            Registre →
+          </Link>
+        </div>
       </div>
 
       {/* Barre de filtre & recherche */}
@@ -131,7 +250,7 @@ export default async function ChildrenSecretaryMembersPage({
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <span className="text-xs font-bold text-slate-700">
-            Total inscrits à l&apos;EDD : <span className="text-purple-700">{children.length} enfants</span>
+            Total inscrits au Département des Enfants : <span className="text-purple-700">{children.length} enfants</span>
           </span>
         </div>
 

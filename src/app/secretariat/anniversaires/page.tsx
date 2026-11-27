@@ -27,7 +27,12 @@ export default async function SecretariatAnniversariesPage({
   }
 
   const role = (session.user as any).role;
-  if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+  if (
+    role !== 'ADMIN' &&
+    role !== 'PASTOR_COUNCIL' &&
+    role !== 'SECRETARY' &&
+    role !== 'CHILDREN_SECRETARY'
+  ) {
     redirect('/connexion');
   }
 

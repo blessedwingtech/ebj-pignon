@@ -43,12 +43,16 @@ export async function POST(req: NextRequest) {
     }
 
     const role = (session.user as any).role;
-    if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
-      return NextResponse.json({ error: 'Seul le pasteur ou le secrétariat peut importer des dossiers.' }, { status: 403 });
+    if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+      return NextResponse.json(
+        { error: 'Seul le pasteur, le secrétariat ou l\'administrateur peut importer des dossiers.' },
+        { status: 403 }
+      );
     }
 
     const formData = await req.formData();
     const file = formData.get('file') as File | null;
+    const isPreview = formData.get('preview') === 'true';
 
     if (!file) {
       return NextResponse.json({ error: 'Aucun fichier transmis.' }, { status: 400 });
@@ -74,7 +78,10 @@ export async function POST(req: NextRequest) {
       const sheet = workbook.Sheets[firstSheetName];
       rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
     } else {
-      return NextResponse.json({ error: 'Format de fichier non supporté. Veuillez utiliser un fichier CSV ou Excel (.xlsx).' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'Format de fichier non supporté. Veuillez utiliser un fichier CSV ou Excel (.xlsx).' },
+        { status: 400 }
+      );
     }
 
     if (!rawRows || rawRows.length === 0) {
@@ -82,6 +89,8 @@ export async function POST(req: NextRequest) {
     }
 
     const errors: { row: number; name: string; message: string }[] = [];
+    const duplicates: { row: number; name: string; reason: string; existingMatricule?: string }[] = [];
+    const validRows: any[] = [];
     let importedCount = 0;
 
     // Récupérer les ministères pour liaison
@@ -94,7 +103,7 @@ export async function POST(req: NextRequest) {
 
     for (let i = 0; i < rawRows.length; i++) {
       const row = rawRows[i];
-      const rowIndex = i + 2; // +1 pour l'en-tête, +1 pour 1-indexé
+      const rowIndex = i + 2;
 
       const lastName = (row['Nom'] || row['nom'] || row['LAST_NAME'] || '').trim();
       const firstName = (row['Prenom'] || row['Prénom'] || row['prenom'] || row['FIRST_NAME'] || '').trim();
@@ -121,6 +130,7 @@ export async function POST(req: NextRequest) {
       const phone = (row['Telephone'] || row['Téléphone'] || row['phone'] || '').trim() || null;
       const email = (row['Email'] || row['email'] || '').trim() || null;
 
+      // Détection de doublons stricts
       const orConditions: any[] = [];
       if (phone) orConditions.push({ phone });
       if (email) orConditions.push({ email });
@@ -130,18 +140,19 @@ export async function POST(req: NextRequest) {
         birthDate: birthDate,
       });
 
-      // Détection de doublon (par téléphone, email ou nom/prénom/dateNaissance)
       const existing = await prisma.member.findFirst({
         where: {
           OR: orConditions,
         },
+        select: { id: true, memberNumber: true, firstName: true, lastName: true },
       });
 
       if (existing) {
-        errors.push({
+        duplicates.push({
           row: rowIndex,
           name: `${firstName} ${lastName}`,
-          message: `Doublon détecté : ce membre existe déjà dans la base avec le matricule ${existing.memberNumber}.`,
+          reason: `Fidèle déjà présent dans la base de données.`,
+          existingMatricule: existing.memberNumber,
         });
         continue;
       }
@@ -173,23 +184,8 @@ export async function POST(req: NextRequest) {
       const conversionDate = parseDateSafe(row['DateConversion']);
       const baptismDate = parseDateSafe(row['DateBapteme'] || row['DateBaptême']);
 
-      // Famille
-      const familyName = (row['FamilleNom'] || row['Famille'] || '').trim();
-      let familyId: string | null = null;
-      if (familyName) {
-        let family = await prisma.family.findFirst({
-          where: { name: { equals: familyName, mode: 'insensitive' as const } },
-        });
-        if (!family) {
-          family = await prisma.family.create({
-            data: {
-              name: familyName,
-              address: (row['Adresse'] || '').trim() || null,
-            },
-          });
-        }
-        familyId = family.id;
-      }
+      // Famille obligatoire : si vide, auto-créer 'Famille LASTNAME'
+      const familyName = (row['FamilleNom'] || row['Famille'] || `Famille ${lastName.toUpperCase()}`).trim();
 
       // Rôle familial
       const rawFamilyRole = (row['FamilleRole'] || '').toUpperCase().trim();
@@ -198,37 +194,76 @@ export async function POST(req: NextRequest) {
       else if (rawFamilyRole.includes('CONJOINT') || rawFamilyRole.includes('EPOUS')) familyRole = FamilyRole.SPOUSE;
       else if (rawFamilyRole.includes('ENFANT')) familyRole = FamilyRole.CHILD;
 
-      // Génération du matricule
-      const memberNumber = await generateMemberNumber();
+      const preparedRow = {
+        firstName,
+        lastName,
+        maidenName: (row['NomJeuneFille'] || '').trim() || null,
+        birthDate,
+        gender,
+        phone,
+        email,
+        address: (row['Adresse'] || '').trim() || null,
+        neighborhood: (row['Quartier'] || '').trim() || null,
+        maritalStatus,
+        weddingDate,
+        conversionDate,
+        baptismDate,
+        status,
+        familyName,
+        familyRole,
+        notes: (row['Notes'] || '').trim() || null,
+        ministriesStr: (row['Ministeres'] || row['Ministères'] || '').trim(),
+      };
 
+      validRows.push(preparedRow);
+
+      // Si c'est seulement la prévisualisation (Step 2), on ne persiste rien
+      if (isPreview) {
+        continue;
+      }
+
+      // Mode Confirmer (Step 3) : insertion effective
       try {
+        let family = await prisma.family.findFirst({
+          where: { name: { equals: familyName, mode: 'insensitive' as const } },
+        });
+        if (!family) {
+          family = await prisma.family.create({
+            data: {
+              name: familyName,
+              address: preparedRow.address,
+            },
+          });
+        }
+
+        const memberNumber = await generateMemberNumber();
+
         const newMember = await prisma.member.create({
           data: {
             memberNumber,
-            firstName,
-            lastName,
-            maidenName: (row['NomJeuneFille'] || '').trim() || null,
-            birthDate,
-            gender,
-            phone,
-            email,
-            address: (row['Adresse'] || '').trim() || null,
-            neighborhood: (row['Quartier'] || '').trim() || null,
-            maritalStatus,
-            weddingDate,
-            conversionDate,
-            baptismDate,
-            status,
-            familyId,
-            familyRole,
-            notes: (row['Notes'] || '').trim() || null,
+            firstName: preparedRow.firstName,
+            lastName: preparedRow.lastName,
+            maidenName: preparedRow.maidenName,
+            birthDate: preparedRow.birthDate,
+            gender: preparedRow.gender,
+            phone: preparedRow.phone,
+            email: preparedRow.email,
+            address: preparedRow.address,
+            neighborhood: preparedRow.neighborhood,
+            maritalStatus: preparedRow.maritalStatus,
+            weddingDate: preparedRow.weddingDate,
+            conversionDate: preparedRow.conversionDate,
+            baptismDate: preparedRow.baptismDate,
+            status: preparedRow.status,
+            familyId: family.id,
+            familyRole: preparedRow.familyRole,
+            notes: preparedRow.notes,
           },
         });
 
-        // Association aux ministères si spécifiés
-        const ministriesStr = (row['Ministeres'] || row['Ministères'] || '').trim();
-        if (ministriesStr) {
-          const parts = ministriesStr.split(/[,;]/);
+        // Association aux ministères
+        if (preparedRow.ministriesStr) {
+          const parts = preparedRow.ministriesStr.split(/[,;]/);
           for (const p of parts) {
             const cleanP = p.trim().toLowerCase();
             for (const [key, id] of Array.from(ministryMap.entries())) {
@@ -263,11 +298,50 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Si prévisualisation
+    if (isPreview) {
+      return NextResponse.json({
+        preview: true,
+        totalRows: rawRows.length,
+        validCount: validRows.length,
+        duplicateCount: duplicates.length,
+        errorCount: errors.length,
+        sampleValidRows: validRows.slice(0, 10).map((r) => ({
+          name: `${r.firstName} ${r.lastName}`,
+          gender: r.gender,
+          birthDate: r.birthDate.toISOString().split('T')[0],
+          phone: r.phone,
+          familyName: r.familyName,
+        })),
+        duplicates,
+        errors,
+      });
+    }
+
+    // Log d'audit
+    await prisma.auditLog.create({
+      data: {
+        userId: (session.user as any).id,
+        action: 'BATCH_IMPORT_MEMBERS',
+        targetType: 'MEMBER',
+        targetId: 'BATCH',
+        details: JSON.stringify({
+          fileName,
+          totalRows: rawRows.length,
+          importedCount,
+          duplicateCount: duplicates.length,
+          errorCount: errors.length,
+        }),
+      },
+    });
+
     return NextResponse.json({
       success: true,
       totalRows: rawRows.length,
       importedCount,
+      duplicateCount: duplicates.length,
       errorCount: errors.length,
+      duplicates,
       errors,
     });
   } catch (err: any) {

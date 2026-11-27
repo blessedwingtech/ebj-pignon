@@ -13,6 +13,8 @@ import {
   Unlock,
   Power,
   Baby,
+  UserPlus,
+  X,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 
@@ -57,6 +59,65 @@ export default function AttendanceRoster({
   const [checkingAlerts, setCheckingAlerts] = useState(false);
   const [alertResult, setAlertResult] = useState<string | null>(null);
 
+  // Formulaire Pointage Rapide Enfant Visiteur (Non encore inscrit)
+  const [showQuickChildModal, setShowQuickChildModal] = useState(false);
+  const [quickSubmitting, setQuickSubmitting] = useState(false);
+  const [quickError, setQuickError] = useState<string | null>(null);
+  const [quickForm, setQuickForm] = useState({
+    firstName: '',
+    lastName: '',
+    gender: 'MALE',
+    approxAge: '6',
+    parentName: '',
+    parentPhone: '',
+    newFamilyName: '',
+  });
+
+  const handleQuickChildSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickForm.firstName.trim() || !quickForm.lastName.trim()) {
+      setQuickError('Le prénom et le nom de famille de l\'enfant sont obligatoires.');
+      return;
+    }
+
+    setQuickSubmitting(true);
+    setQuickError(null);
+
+    try {
+      const res = await fetch('/api/children/quick-checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...quickForm,
+          serviceId,
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.child) {
+        // Ajouter directement le nouvel enfant en tête de liste et déjà pointé
+        setMembers((prev) => [data.child, ...prev]);
+        setShowQuickChildModal(false);
+        setQuickForm({
+          firstName: '',
+          lastName: '',
+          gender: 'MALE',
+          approxAge: '6',
+          parentName: '',
+          parentPhone: '',
+          newFamilyName: '',
+        });
+        setAlertResult(`Enfant « ${data.child.firstName} ${data.child.lastName} » enregistré et pointé avec succès (Matricule: ${data.child.memberNumber}).`);
+      } else {
+        setQuickError(data.error || 'Erreur lors de l\'enregistrement express.');
+      }
+    } catch {
+      setQuickError('Erreur de connexion au serveur.');
+    } finally {
+      setQuickSubmitting(false);
+    }
+  };
+
   // Vérifier la règle des 6 heures
   const isLocked = (checkinTime?: string | Date | null) => {
     if (currentUserRole === 'PASTOR_COUNCIL') return false; // Pasteur déverrouillé
@@ -94,6 +155,12 @@ export default function AttendanceRoster({
 
   // Interrupteur On/Off pour fermer/ouvrir le pointage
   const handleToggleCheckinState = async () => {
+    const action = isCheckinOpen ? 'fermer' : 'ouvrir';
+    const confirmToggle = confirm(
+      `Confirmez-vous vouloir ${action} le pointage des présences pour cet office (« ${serviceTitle} ») ?`
+    );
+    if (!confirmToggle) return;
+
     setTogglingCheckin(true);
     try {
       const res = await fetch(`/api/services/${serviceId}/toggle-checkin`, {
@@ -116,6 +183,13 @@ export default function AttendanceRoster({
     if (isLocked(checkinTime)) {
       alert(t('lockAfter6Hours'));
       return;
+    }
+
+    if (!isCheckinOpen) {
+      const confirmForce = confirm(
+        "Le pointage est actuellement FERMÉ pour cet office.\n\nVoulez-vous tout de même forcer l'enregistrement ou la modification de cette présence ?"
+      );
+      if (!confirmForce) return;
     }
 
     const isCurrentlyPresent = currentStatus === 'SELF_CHECKIN' || currentStatus === 'MANUAL_SECRETARY';
@@ -217,7 +291,10 @@ export default function AttendanceRoster({
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Interrupteur On/Off pour fermer/ouvrir le pointage */}
-          {(currentUserRole === 'PASTOR_COUNCIL' || currentUserRole === 'SECRETARY') && (
+          {(currentUserRole === 'PASTOR_COUNCIL' ||
+            currentUserRole === 'SECRETARY' ||
+            currentUserRole === 'CHILDREN_SECRETARY' ||
+            currentUserRole === 'ADMIN') && (
             <button
               onClick={handleToggleCheckinState}
               disabled={togglingCheckin}
@@ -247,6 +324,14 @@ export default function AttendanceRoster({
               <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
             )}
             <span>Détecter alertes (3+)</span>
+          </button>
+
+          <button
+            onClick={() => setShowQuickChildModal(true)}
+            className="flex items-center space-x-1.5 text-xs font-bold bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-900 px-3.5 py-2 rounded-xl transition-colors shrink-0 shadow-sm"
+          >
+            <UserPlus className="w-3.5 h-3.5 text-purple-700" />
+            <span>+ Enfant Visiteur</span>
           </button>
         </div>
       </div>
@@ -418,6 +503,148 @@ export default function AttendanceRoster({
           </table>
         </div>
       </div>
+
+      {/* MODAL : POINTAGE RAPIDE ENFANT VISITEUR */}
+      {showQuickChildModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="p-5 bg-gradient-to-r from-purple-800 to-indigo-800 text-white flex items-center justify-between">
+              <div className="flex items-center space-x-2.5">
+                <div className="p-2 bg-white/10 rounded-xl">
+                  <Baby className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm">Pointage Express Enfant Visiteur</h3>
+                  <p className="text-[11px] text-purple-200">
+                    Ajout immédiat au registre et pointage au culte de ce jour
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowQuickChildModal(false)}
+                className="p-1 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleQuickChildSubmit} className="p-6 space-y-4">
+              {quickError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-medium">
+                  {quickError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Prénom de l&apos;enfant *</label>
+                  <input
+                    type="text"
+                    required
+                    value={quickForm.firstName}
+                    onChange={(e) => setQuickForm({ ...quickForm, firstName: e.target.value })}
+                    placeholder="ex: Samuel"
+                    className="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-600 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Nom de famille *</label>
+                  <input
+                    type="text"
+                    required
+                    value={quickForm.lastName}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setQuickForm((prev) => ({
+                        ...prev,
+                        lastName: val,
+                        newFamilyName: prev.newFamilyName ? prev.newFamilyName : `Famille ${val.toUpperCase()}`,
+                      }));
+                    }}
+                    placeholder="ex: Pierre"
+                    className="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-600 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Genre</label>
+                  <select
+                    value={quickForm.gender}
+                    onChange={(e) => setQuickForm({ ...quickForm, gender: e.target.value })}
+                    className="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-600 focus:outline-none"
+                  >
+                    <option value="MALE">Garçon</option>
+                    <option value="FEMALE">Fille</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Tranche d&apos;âge estimée</label>
+                  <select
+                    value={quickForm.approxAge}
+                    onChange={(e) => setQuickForm({ ...quickForm, approxAge: e.target.value })}
+                    className="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-600 focus:outline-none"
+                  >
+                    <option value="1">Pouponnière (0 - 2 ans)</option>
+                    <option value="4">Petite Enfance (3 - 5 ans)</option>
+                    <option value="7">Primaires (6 - 8 ans)</option>
+                    <option value="10">Cadets / Juniors (9 - 12 ans)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Parent accompagnateur ou tuteur</label>
+                <input
+                  type="text"
+                  value={quickForm.parentName}
+                  onChange={(e) => setQuickForm({ ...quickForm, parentName: e.target.value })}
+                  placeholder="ex: Jean-Claude Pierre"
+                  className="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-600 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Téléphone d&apos;urgence parent</label>
+                <input
+                  type="tel"
+                  value={quickForm.parentPhone}
+                  onChange={(e) => setQuickForm({ ...quickForm, parentPhone: e.target.value })}
+                  placeholder="ex: +509 3700-0000"
+                  className="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-600 focus:outline-none"
+                />
+              </div>
+
+              <div className="p-3 bg-purple-50/70 border border-purple-200/70 rounded-xl text-[11px] text-purple-900 leading-relaxed">
+                ℹ️ <strong>Fiche rapide :</strong> Cette saisie pointera immédiatement l&apos;enfant comme présent au culte d&apos;aujourd&apos;hui. Un profil marqué <em>« À compléter »</em> sera créé dans le Département des Enfants pour saisie complète ultérieure.
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowQuickChildModal(false)}
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={quickSubmitting}
+                  className="flex-1 flex items-center justify-center space-x-1.5 py-2.5 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-xl shadow-md transition-colors disabled:opacity-60"
+                >
+                  {quickSubmitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <CheckCircle className="w-4 h-4" />
+                  )}
+                  <span>Pointer l&apos;Enfant</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

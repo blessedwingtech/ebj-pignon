@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
 
     const role = (session.user as any).role;
     if (
+      role !== 'ADMIN' &&
       role !== 'PASTOR_COUNCIL' &&
       role !== 'SECRETARY' &&
       role !== 'CHILDREN_SECRETARY'

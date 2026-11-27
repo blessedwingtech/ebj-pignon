@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
-import { Download, X, Sparkles, MessageCircle } from 'lucide-react';
+import { Download, X, Sparkles, MessageCircle, ShieldAlert, Award } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 
 interface CelebrationPosterModalProps {
@@ -11,6 +11,7 @@ interface CelebrationPosterModalProps {
   anniversaryType: string;
   years?: number;
   phone?: string | null;
+  canDownload?: boolean;
 }
 
 export default function CelebrationPosterModal({
@@ -20,10 +21,43 @@ export default function CelebrationPosterModal({
   anniversaryType,
   years,
   phone,
+  canDownload = true,
 }: CelebrationPosterModalProps) {
-  const { language, t } = useTranslation();
+  const { language } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const handleSecureDownload = async () => {
+    if (!downloadUrl) return;
+    setDownloading(true);
+    setAuthError(null);
+    try {
+      const res = await fetch('/api/posters/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ memberName, anniversaryType }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.authorized) {
+        setAuthError(data.error || 'Téléchargement refusé par le serveur.');
+        return;
+      }
+
+      // Déclencher le téléchargement
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `affiche-anniversaire-${memberName.toLowerCase().replace(/\s+/g, '-')}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (e: any) {
+      setAuthError('Erreur de validation serveur.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const isCreole = language === 'ht';
 
@@ -35,141 +69,225 @@ export default function CelebrationPosterModal({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Dimensions : 1080 x 1080 (Format carré idéal pour WhatsApp, Facebook, Instagram)
-    const W = 1080;
-    const H = 1080;
+    // Dimensions : 1200 x 1200 Haute Définition Carrée
+    const W = 1200;
+    const H = 1200;
 
-    // 1. Dégradé de fond majestueux (Bleu Nuit / Église)
-    const bgGradient = ctx.createLinearGradient(0, 0, W, H);
-    bgGradient.addColorStop(0, '#0a192f');
-    bgGradient.addColorStop(0.5, '#102a43');
-    bgGradient.addColorStop(1, '#051124');
+    // 1. Dégradé de fond majestueux Bleu Nuit Royal & Profond
+    const bgGradient = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 850);
+    bgGradient.addColorStop(0, '#102a45');
+    bgGradient.addColorStop(0.5, '#07162c');
+    bgGradient.addColorStop(1, '#030a14');
     ctx.fillStyle = bgGradient;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Cadre or double
+    // Halo d'or subtil au centre
+    const glow = ctx.createRadialGradient(W / 2, 570, 20, W / 2, 570, 400);
+    glow.addColorStop(0, 'rgba(212, 175, 55, 0.18)');
+    glow.addColorStop(0.6, 'rgba(212, 175, 55, 0.05)');
+    glow.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Encadrement Baroque Or & Perles
+    // Cadre extérieur
     ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 6;
     ctx.strokeRect(40, 40, W - 80, H - 80);
 
-    ctx.strokeStyle = '#f3e5ab';
+    // Cadre intérieur fin
+    ctx.strokeStyle = '#fef08a';
     ctx.lineWidth = 2;
-    ctx.strokeRect(55, 55, W - 110, H - 110);
+    ctx.strokeRect(52, 52, W - 104, H - 104);
 
-    // Coins décoratifs
-    const drawCorner = (x: number, y: number, rotateAngle: number) => {
+    // Cadre en retrait avec bordure dentelée dorée
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(70, 70, W - 140, H - 140);
+
+    // Coins baroques ornementaux
+    const drawOrnateCorner = (x: number, y: number, rot: number) => {
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(rotateAngle);
-      ctx.strokeStyle = '#d4af37';
+      ctx.rotate(rot);
+
+      ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(40, 0);
+      ctx.lineTo(60, 0);
       ctx.moveTo(0, 0);
-      ctx.lineTo(0, 40);
+      ctx.lineTo(0, 60);
       ctx.stroke();
+
+      // Spirale / volute
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(25, 25, 18, 0, Math.PI * 1.5);
+      ctx.stroke();
+
+      // Perle dorée
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(42, 42, 5, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.restore();
     };
 
-    drawCorner(70, 70, 0);
-    drawCorner(W - 70, 70, Math.PI / 2);
-    drawCorner(W - 70, H - 70, Math.PI);
-    drawCorner(70, H - 70, (3 * Math.PI) / 2);
+    drawOrnateCorner(80, 80, 0);
+    drawOrnateCorner(W - 80, 80, Math.PI / 2);
+    drawOrnateCorner(W - 80, H - 80, Math.PI);
+    drawOrnateCorner(80, H - 80, (3 * Math.PI) / 2);
 
-    // 3. Éléments graphiques (Étoiles / Particules de fête dorées)
-    ctx.fillStyle = '#fef08a';
-    const stars = [
-      [200, 180, 4], [880, 220, 5], [160, 850, 4], [900, 800, 5],
-      [540, 160, 6], [320, 260, 3], [760, 280, 3], [240, 680, 3], [840, 640, 4]
+    // Particules de lumière céleste dorées
+    const sparkles = [
+      [220, 190, 4], [980, 210, 5], [160, 960, 4], [1020, 920, 5],
+      [600, 160, 5], [300, 320, 3], [900, 340, 4], [250, 780, 3], [950, 750, 4],
+      [140, 450, 3], [1060, 490, 3], [420, 180, 2], [780, 180, 2],
     ];
-    stars.forEach(([x, y, r]) => {
+    ctx.fillStyle = '#fde047';
+    sparkles.forEach(([x, y, r]) => {
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // 4. En-tête : Église Baptiste Jérusalem de Pignon
+    // 3. Sceau Officiel de l'Église (Haut Centre)
+    ctx.save();
+    ctx.translate(W / 2, 140);
+    // Cercle extérieur sceau
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 40, 0, Math.PI * 2);
+    ctx.stroke();
+    // Étoile / Croix au centre
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 34px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 26px "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('ÉGLISE BAPTISE JÉRUSALEM DE PIGNON', W / 2, 130);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✝', 0, -2);
+    ctx.restore();
 
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'normal 18px "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('SIG-EBJP • PIGNON, HAÏTI', W / 2, 165);
+    // 4. En-tête Institutionnel
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
 
-    // Ligne de séparation dorée
-    const lineGrad = ctx.createLinearGradient(300, 190, 780, 190);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 32px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('ÉGLISE BAPTISTE JÉRUSALEM DE PIGNON', W / 2, 230);
+
+    ctx.fillStyle = '#d4af37';
+    ctx.font = '600 20px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('SIG-EBJP • PIGNON, DÉPARTEMENT DU NORD, HAÏTI', W / 2, 265);
+
+    // Double ligne dorée
+    const lineGrad = ctx.createLinearGradient(350, 290, 850, 290);
     lineGrad.addColorStop(0, 'transparent');
     lineGrad.addColorStop(0.5, '#d4af37');
     lineGrad.addColorStop(1, 'transparent');
     ctx.strokeStyle = lineGrad;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(300, 190);
-    ctx.lineTo(780, 190);
+    ctx.moveTo(350, 290);
+    ctx.lineTo(850, 290);
     ctx.stroke();
 
-    // 5. Grand Titre : Joyeux Anniversaire ! / Bòn Fèt !
+    // 5. Ruban : Célébration & Action de Grâce
     ctx.fillStyle = '#f59e0b';
-    ctx.font = 'bold 36px "Segoe UI", Roboto, sans-serif';
-    ctx.fillText(isCreole ? '— SELEBRASYON AK GRAS BONDYE —' : '— ACTION DE GRÂCES & CÉLÉBRATION —', W / 2, 290);
+    ctx.font = 'bold 30px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(
+      isCreole ? '— SELEBRASYON AK AKSYON DE GRAS —' : '— ACTION DE GRÂCES & CÉLÉBRATION —',
+      W / 2,
+      355
+    );
 
-    const titleGrad = ctx.createLinearGradient(0, 340, 0, 420);
-    titleGrad.addColorStop(0, '#fffbeb');
-    titleGrad.addColorStop(1, '#fde68a');
+    // 6. Titre éclatant : Joyeux Anniversaire / Bòn Fèt
+    const titleGrad = ctx.createLinearGradient(0, 400, 0, 500);
+    titleGrad.addColorStop(0, '#ffffff');
+    titleGrad.addColorStop(0.6, '#fef08a');
+    titleGrad.addColorStop(1, '#f59e0b');
     ctx.fillStyle = titleGrad;
-    ctx.font = '900 84px "Segoe UI", Roboto, sans-serif';
-    ctx.shadowColor = 'rgba(217, 119, 6, 0.6)';
-    ctx.shadowBlur = 25;
-    ctx.fillText(isCreole ? 'Bòn Fèt !' : 'Joyeux Anniversaire !', W / 2, 400);
+    ctx.font = '900 96px "Segoe UI", Roboto, sans-serif';
+    ctx.shadowColor = 'rgba(245, 158, 11, 0.7)';
+    ctx.shadowBlur = 30;
+    ctx.fillText(isCreole ? 'Bòn Fèt !' : 'Joyeux Anniversaire !', W / 2, 475);
     ctx.shadowBlur = 0; // reset shadow
 
-    // 6. Cadre du nom du membre
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.roundRect(160, 480, W - 320, 150, 24);
+    // 7. Cartouche Majestueux du Nom du Membre
+    const cardY = 530;
+    const cardH = 170;
+    const cardW = 900;
+    const cardX = (W - cardW) / 2;
+
+    // Fond cartouche
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.roundRect(cardX, cardY, cardW, cardH, 24);
     ctx.fill();
+
+    // Bordure cartouche dorée
     ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Nom du membre
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 54px "Segoe UI", Roboto, sans-serif';
-    ctx.fillText(memberName, W / 2, 575);
+    // Décoration coins cartouche
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(cardX + 16, cardY + 16, 4, 0, Math.PI * 2);
+    ctx.arc(cardX + cardW - 16, cardY + 16, 4, 0, Math.PI * 2);
+    ctx.arc(cardX + 16, cardY + cardH - 16, 4, 0, Math.PI * 2);
+    ctx.arc(cardX + cardW - 16, cardY + cardH - 16, 4, 0, Math.PI * 2);
+    ctx.fill();
 
-    // 7. Message de bénédiction et vœux
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '300 24px "Segoe UI", Roboto, sans-serif';
+    // Nom du Membre
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 62px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(memberName, W / 2, cardY + 85);
+
+    // Mention des années ou type
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '600 24px "Segoe UI", Roboto, sans-serif';
+    const subDesc = years && years > 0
+      ? `${years} ans de grâces divines • ${anniversaryType}`
+      : `${anniversaryType}`;
+    ctx.fillText(subDesc, W / 2, cardY + 135);
+
+    // 8. Bénédiction Pastorale & Communautaire
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = '300 27px "Segoe UI", Roboto, sans-serif';
     if (isCreole) {
-      ctx.fillText('Kominote Legliz Batis Jerizalèm nan Piyon ap swete w', W / 2, 700);
-      ctx.fillText('yon bèl jounen anba gras, pwoteksyon ak favè Granmèt la !', W / 2, 740);
+      ctx.fillText('Kominote Legliz Batis Jerizalèm nan Piyon ap swete w', W / 2, 785);
+      ctx.fillText('yon bèl jounen anba gras, pwoteksyon ak favè abondan Granmèt la !', W / 2, 825);
     } else {
-      ctx.fillText('Toute la communauté de l\'Église Baptiste Jérusalem de Pignon', W / 2, 700);
-      ctx.fillText('vous souhaite une année bénie, comblée de Sa paix et de Sa faveur !', W / 2, 740);
+      ctx.fillText('Le Corps Pastoral et toute la communauté ecclésiale de l\'EBJP', W / 2, 785);
+      ctx.fillText('vous souhaitent une année bénie, comblée de Sa paix, Sa joie et Sa faveur !', W / 2, 825);
     }
 
-    // 8. Verset Biblique (Psaume 90:12)
+    // 9. Verset Biblique Emblématique (Psaume 90:12)
     ctx.fillStyle = '#fef08a';
-    ctx.font = 'italic 24px "Georgia", serif';
+    ctx.font = 'italic 27px "Georgia", serif';
     const verseText = isCreole
       ? '« Moutre nou konte jou nou yo byen, pou nou ka vin gen bon konprann nan kè nou. »'
       : '« Enseigne-nous à bien compter nos jours, afin que nous appliquions notre cœur à la sagesse. »';
-    ctx.fillText(verseText, W / 2, 850);
+    ctx.fillText(verseText, W / 2, 940);
 
     ctx.fillStyle = '#d4af37';
-    ctx.font = 'bold 20px "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('— Psaume 90:12 —', W / 2, 895);
+    ctx.font = 'bold 22px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText('— Psaume 90:12 —', W / 2, 985);
 
-    // 9. Pied de page
-    ctx.fillStyle = '#64748b';
-    ctx.font = '16px "Segoe UI", Roboto, sans-serif';
-    ctx.fillText('Église Baptiste Jérusalem de Pignon • pasteur@ebjpignon.org', W / 2, 990);
+    // 10. Pied de Page Institutionnel
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '18px "Segoe UI", Roboto, sans-serif';
+    ctx.fillText(
+      'Département Logistique & Vie Fraternelle • Église Baptiste Jérusalem de Pignon',
+      W / 2,
+      1090
+    );
 
-    // Générer l'URL de téléchargement
     setDownloadUrl(canvas.toDataURL('image/png'));
-  }, [isOpen, memberName, isCreole]);
+  }, [isOpen, memberName, anniversaryType, years, isCreole]);
 
   if (!isOpen) return null;
 
@@ -186,7 +304,7 @@ export default function CelebrationPosterModal({
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-amber-500" />
             <h3 className="font-bold text-slate-900 text-sm">
-              Affiche de Célébration (1080×1080 HD)
+              Affiche de Célébration HD (1200×1200)
             </h3>
           </div>
           <button
@@ -201,23 +319,50 @@ export default function CelebrationPosterModal({
         <div className="relative aspect-square w-full rounded-2xl overflow-hidden border border-slate-200 shadow-inner bg-slate-900">
           <canvas
             ref={canvasRef}
-            width={1080}
-            height={1080}
+            width={1200}
+            height={1200}
             className="w-full h-full object-contain"
           />
         </div>
 
-        {/* Actions : Téléchargement PNG & Partage WhatsApp */}
+        {/* Avertissement si l'utilisateur n'est pas autorisé à télécharger */}
+        {!canDownload && (
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs flex items-center space-x-2">
+            <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0" />
+            <span>
+              {isCreole
+                ? 'Sèlman Responsab Lojistik ak Administrasyon ki gen otorizasyon telechaje afich HD sa a.'
+                : 'Note : Seul le Responsable Logistique et l\'Administration sont habilités à télécharger l\'affiche officielle HD.'}
+            </span>
+          </div>
+        )}
+
+        {authError && (
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold">
+            {authError}
+          </div>
+        )}
+
+        {/* Actions : Téléchargement PNG (restreint serveur) & Partage WhatsApp */}
         <div className="flex flex-col sm:flex-row gap-2 pt-2">
-          {downloadUrl && (
-            <a
-              href={downloadUrl}
-              download={`affiche-anniversaire-${memberName.toLowerCase().replace(/\s+/g, '-')}.png`}
-              className="flex-1 py-2.5 px-4 bg-church-800 hover:bg-church-900 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-md"
+          {canDownload ? (
+            <button
+              type="button"
+              onClick={handleSecureDownload}
+              disabled={downloading || !downloadUrl}
+              className="flex-1 py-2.5 px-4 bg-church-900 hover:bg-church-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 disabled:opacity-50"
+            >
+              <Download className="w-4 h-4 text-gold-400" />
+              <span>{downloading ? 'Validation serveur...' : 'Télécharger l\'Affiche HD (PNG)'}</span>
+            </button>
+          ) : (
+            <button
+              disabled
+              className="flex-1 py-2.5 px-4 bg-slate-100 text-slate-400 font-bold text-xs rounded-xl flex items-center justify-center gap-2 cursor-not-allowed border border-slate-200"
             >
               <Download className="w-4 h-4" />
-              <span>Télécharger l&apos;affiche (PNG)</span>
-            </a>
+              <span>Téléchargement Restreint (Logistique)</span>
+            </button>
           )}
 
           {phone && (
@@ -225,10 +370,10 @@ export default function CelebrationPosterModal({
               href={`https://wa.me/${phone.replace(/[\s\-\+\(\)]/g, '')}?text=${whatsappMessage}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-md"
+              className="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-md shrink-0 active:scale-95"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>Envoyer vœux WhatsApp</span>
+              <span>Envoyer Vœux WhatsApp</span>
             </a>
           )}
         </div>

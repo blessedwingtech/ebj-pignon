@@ -64,7 +64,9 @@ export default async function MinistryPlanningPage() {
                   <div key={p.id} className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
                     <div>
                       <span className="font-bold text-church-950 block">{p.roleName}</span>
-                      <span className="text-slate-600">{p.member.firstName} {p.member.lastName}</span>
+                      <span className="text-slate-600">
+                        {p.member ? `${p.member.firstName} ${p.member.lastName}` : 'Groupe / Chorale assignée'}
+                      </span>
                     </div>
                   </div>
                 ))

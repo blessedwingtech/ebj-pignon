@@ -14,7 +14,12 @@ export async function POST(
     }
 
     const role = (session.user as any).role;
-    if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+    if (
+      role !== 'PASTOR_COUNCIL' &&
+      role !== 'SECRETARY' &&
+      role !== 'CHILDREN_SECRETARY' &&
+      role !== 'ADMIN'
+    ) {
       return NextResponse.json({ error: 'Action non autorisée.' }, { status: 403 });
     }
 

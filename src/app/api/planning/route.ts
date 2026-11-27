@@ -18,19 +18,19 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { serviceId, roleName, memberId, notes, scripturePassage, sermonTitle } = body;
 
-    if (!serviceId || !roleName || !memberId) {
-      return NextResponse.json({ error: 'Champs requis manquants.' }, { status: 400 });
+    if (!serviceId || !roleName?.trim()) {
+      return NextResponse.json({ error: 'Champs requis manquants (serviceId et roleName).' }, { status: 400 });
     }
 
     const plan = await prisma.servicePlan.create({
       data: {
         serviceId,
         roleName: roleName.trim(),
-        memberId,
+        memberId: memberId || null,
         notes: notes ? notes.trim() : null,
         scripturePassage: scripturePassage ? scripturePassage.trim() : null,
         sermonTitle: sermonTitle ? sermonTitle.trim() : null,
-        status: 'PENDING',
+        status: memberId ? 'PENDING' : 'CONFIRMED',
       },
     });
 

@@ -13,6 +13,46 @@
   }
 }
 
+/* ========== SCROLLBAR STYLES MODERNES ========== */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Scrollbar discrète pour le thème clair */
+.light-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.light-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.light-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.light-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.light-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
 /* ========== STYLES D'IMPRESSION ========== */
 @media print {
   /* Cacher navbar, footer, boutons, et éléments non-imprimables */
@@ -38,7 +78,7 @@
     margin: 0 !important;
   }
 
-  /* Carte de membre — format badge standard */
+  /* Carte de membre — format PVC CR80 standard (85.6mm x 53.98mm) */
   #printable-membership-card, #printable-membership-card * {
     visibility: visible;
   }
@@ -46,12 +86,16 @@
     position: absolute;
     left: 0;
     top: 0;
-    width: 85.6mm;
-    height: 53.98mm;
-    margin: 0;
-    padding: 0;
+    width: 85.6mm !important;
+    height: 53.98mm !important;
+    max-width: none !important;
+    margin: 0 !important;
     box-shadow: none !important;
-    border: 1px solid #ccc !important;
+    overflow: hidden !important;
+  }
+  #printable-membership-card[data-orientation="portrait"] {
+    width: 53.98mm !important;
+    height: 85.6mm !important;
   }
 
   /* Certificat officiel A4 */

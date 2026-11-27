@@ -6,23 +6,19 @@ import prisma from '@/lib/prisma';
 import AttendanceRoster from '@/components/AttendanceRoster';
 import { CheckCircle, Calendar } from 'lucide-react';
 import Link from 'next/link';
-import { formatDateFrench } from '@/lib/member-utils';
+import { formatDateFrench, isMinor } from '@/lib/member-utils';
 
-export default async function SecretaryAttendancesPage({
+export default async function SecretariatAttendancesPage({
   searchParams,
 }: {
   searchParams: { serviceId?: string };
 }) {
   const session = await getServerSession(authOptions);
-  if (!session?.user) {
+  if (!session?.user || !['ADMIN', 'PASTOR_COUNCIL', 'SECRETARY'].includes((session.user as any).role)) {
     redirect('/connexion');
   }
 
-  const role = (session.user as any).role;
-  if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY' && role !== 'CHILDREN_SECRETARY') {
-    redirect('/connexion');
-  }
-
+  // Liste des cultes récents et à venir
   const services = await prisma.service.findMany({
     orderBy: { date: 'desc' },
     take: 12,
@@ -57,13 +53,15 @@ export default async function SecretaryAttendancesPage({
 
   const rosterRows = activeMembers.map((m) => {
     const att = attendanceMap.get(m.id);
+    const minor = isMinor(m.birthDate);
     return {
       id: m.id,
       memberNumber: m.memberNumber,
       firstName: m.firstName,
       lastName: m.lastName,
       birthDate: m.birthDate,
-      ageCategory: m.ageCategory,
+      ageCategory: m.ageCategory === 'CHILD' || minor ? 'CHILD' : m.ageCategory,
+      isMinor: minor,
       phone: m.phone,
       neighborhood: m.neighborhood,
       status: att?.status || null,
@@ -73,46 +71,76 @@ export default async function SecretaryAttendancesPage({
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-slate-200 pb-4">
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center">
-          <CheckCircle className="w-6 h-6 mr-2 text-church-800" />
-          Secrétariat — Appel & Présences aux Cultes
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500">
-          Enregistrement manuel rapide pour les membres et enfants de l&apos;École du Dimanche (EDD)
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center">
+            <CheckCircle className="w-6 h-6 mr-2 text-church-800" />
+            Secrétariat — Appel & Pointage des Présences
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500">
+            Pointage manuel des fidèles pour l&apos;office sélectionné
+          </p>
+        </div>
       </div>
 
-      <div className="flex items-center space-x-2 overflow-x-auto pb-2 scrollbar-thin">
-        {services.map((s) => {
-          const isSelected = s.id === currentService?.id;
-          return (
-            <Link
-              key={s.id}
-              href={`/secretariat/presences?serviceId=${s.id}`}
-              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
-                isSelected
-                  ? 'bg-church-900 text-white border-church-900 shadow-sm'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center space-x-1.5">
-                <Calendar className="w-3.5 h-3.5" />
-                <span>{s.title}</span>
-                <span className="text-[10px] opacity-75 font-normal">({formatDateFrench(s.date)})</span>
-              </div>
-            </Link>
-          );
-        })}
+      {/* Panneau explicatif & Sélecteur d'office */}
+      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-center space-x-2.5">
+            <div className="p-2 bg-church-50 text-church-800 rounded-xl">
+              <Calendar className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-slate-900 block">
+                Office sélectionné :{' '}
+                <span className="text-church-900 font-black">
+                  {currentService?.title} ({formatDateFrench(currentService?.date)})
+                </span>
+              </span>
+              <span className="text-[11px] text-slate-500">
+                Sélectionnez ci-dessous la date du culte pour faire l&apos;appel des présences
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Liste des cultes disponibles */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+          {services.map((s) => {
+            const isSelected = s.id === currentService?.id;
+            return (
+              <Link
+                key={s.id}
+                href={`/secretariat/presences?serviceId=${s.id}`}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border flex items-center space-x-1.5 ${
+                  isSelected
+                    ? 'bg-church-900 text-white border-church-900 shadow-sm ring-2 ring-church-300'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5 opacity-70" />
+                <span>{formatDateFrench(s.date)}</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded font-normal ${
+                    isSelected ? 'bg-church-800 text-church-100' : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {s.title.split(' ')[0]}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
 
+      {/* Roster de présence */}
       {currentService ? (
         <AttendanceRoster
           serviceId={currentService.id}
           serviceTitle={currentService.title}
           serviceDate={formatDateFrench(currentService.date)}
           isCheckinOpenInitial={currentService.isCheckinOpen}
-          currentUserRole={role}
+          currentUserRole={(session.user as any).role}
           initialMembers={rosterRows}
         />
       ) : (

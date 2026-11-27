@@ -500,7 +500,7 @@ async function main() {
       email: 'logistique@ebjpignon.org',
       phone: '+509 3700-8888',
       passwordHash: secretaryPasswordHash,
-      role: Role.SECRETARY,
+      role: Role.MINISTRY_LEADER,
       isLogisticsManager: true,
       isActive: true,
     }

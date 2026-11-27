@@ -8,7 +8,7 @@ import { AlertTriangle } from 'lucide-react';
 
 export default async function AdminAlertsPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user || (session.user as any).role !== 'PASTOR_COUNCIL') {
+  if (!session?.user || !['ADMIN', 'PASTOR_COUNCIL'].includes((session.user as any).role)) {
     redirect('/connexion');
   }
 

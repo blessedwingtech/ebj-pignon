@@ -7,23 +7,43 @@ export default withAuth(
     const pathname = req.nextUrl.pathname;
     const role = (token as any)?.role;
 
-    // 1. Protection de l'espace Pasteur / Comité (/admin)
+    // 1. Protection de l'espace Admin (/admin)
     if (pathname.startsWith('/admin')) {
-      if (role !== 'PASTOR_COUNCIL') {
+      if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL') {
+        return NextResponse.redirect(new URL('/connexion?error=unauthorized', req.url));
+      }
+    }
+
+    // 1b. Protection de l'espace Pastoral (/pasteur)
+    if (pathname.startsWith('/pasteur')) {
+      if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL') {
+        return NextResponse.redirect(new URL('/connexion?error=unauthorized', req.url));
+      }
+    }
+
+    // 1c. Protection de l'espace Logistique (/logistique)
+    if (pathname.startsWith('/logistique')) {
+      const isLogistics = (token as any)?.isLogisticsManager;
+      if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY' && !isLogistics) {
         return NextResponse.redirect(new URL('/connexion?error=unauthorized', req.url));
       }
     }
 
     // 2. Protection de l'espace Secrétariat (/secretariat)
     if (pathname.startsWith('/secretariat')) {
-      if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+      if (
+        role !== 'ADMIN' &&
+        role !== 'PASTOR_COUNCIL' &&
+        role !== 'SECRETARY' &&
+        role !== 'CHILDREN_SECRETARY'
+      ) {
         return NextResponse.redirect(new URL('/connexion?error=unauthorized', req.url));
       }
     }
 
     // 3. Protection de l'espace Responsable de Ministère (/ministere)
     if (pathname.startsWith('/ministere')) {
-      if (role !== 'PASTOR_COUNCIL' && role !== 'MINISTRY_LEADER') {
+      if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL' && role !== 'MINISTRY_LEADER') {
         return NextResponse.redirect(new URL('/connexion?error=unauthorized', req.url));
       }
     }
@@ -55,6 +75,8 @@ export default withAuth(
 export const config = {
   matcher: [
     '/admin/:path*',
+    '/pasteur/:path*',
+    '/logistique/:path*',
     '/secretariat/:path*',
     '/ministere/:path*',
     '/espace-membre/:path*',

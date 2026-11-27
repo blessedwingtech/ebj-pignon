@@ -70,6 +70,12 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
   const [newPassword, setNewPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ text: string; isError: boolean } | null>(null);
+  const [createdCredentials, setCreatedCredentials] = useState<{
+    identifier: string;
+    password: string;
+    roleLabel: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   // Formulaire d'ajout
   const [formData, setFormData] = useState({
@@ -88,16 +94,39 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
     setMsg(null);
 
     try {
+      const isLogisticsSelected = formData.role === 'LOGISTICS';
+      const payload = {
+        ...formData,
+        role: isLogisticsSelected ? 'MINISTRY_LEADER' : formData.role,
+        isLogisticsManager: isLogisticsSelected || formData.isLogisticsManager,
+      };
+
       const res = await fetch('/api/admin/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erreur création compte');
 
-      setMsg({ text: 'Compte créé avec succès !', isError: false });
+      const roleDisplayNames: Record<string, string> = {
+        PASTOR_COUNCIL: 'Pasteur / Comité de Direction',
+        SECRETARY: 'Secrétariat Général',
+        CHILDREN_SECRETARY: 'Responsable Département des Enfants',
+        LOGISTICS: 'Responsable Logistique & Matériel',
+        MINISTRY_LEADER: 'Responsable de Ministère',
+        ADMIN: 'Administrateur Système',
+        MEMBER: 'Membre',
+      };
+
+      setCreatedCredentials({
+        identifier: formData.email || formData.phone,
+        password: formData.password,
+        roleLabel: roleDisplayNames[formData.role] || formData.role,
+      });
+
+      setMsg({ text: 'Compte créé avec succès ! Transmettez les identifiants au responsable ci-dessous.', isError: false });
       setModalOpen(false);
       setFormData({
         email: '',
@@ -134,6 +163,24 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
         setUsers(users.map(u => u.id === userId ? { ...u, isActive: data.isActive } : u));
       }
     } catch {}
+  };
+
+  const handleChangeRole = async (userId: string, newRole: string) => {
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, action: 'CHANGE_ROLE', newRole }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUsers(users.map(u => u.id === userId ? { ...u, role: data.role, isLogisticsManager: data.isLogisticsManager } : u));
+        setMsg({ text: 'Rôle modifié avec succès !', isError: false });
+        setTimeout(() => setMsg(null), 3000);
+      }
+    } catch {
+      setMsg({ text: 'Erreur lors du changement de rôle', isError: true });
+    }
   };
 
   const handleResetPassword = async (e: React.FormEvent) => {
@@ -178,17 +225,20 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
   });
 
   const getRoleBadge = (role: string, isLogistics: boolean) => {
+    if (isLogistics && role !== 'ADMIN' && role !== 'PASTOR_COUNCIL') {
+      return (
+        <span className="bg-amber-100 text-amber-950 border border-amber-400 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+          🚚 Responsable Logistique
+        </span>
+      );
+    }
     switch (role) {
       case 'ADMIN':
         return <span className="bg-red-100 text-red-900 border border-red-300 text-[10px] font-bold px-2 py-0.5 rounded-full">Administrateur</span>;
       case 'PASTOR_COUNCIL':
         return <span className="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full">Pasteur / Comité</span>;
       case 'SECRETARY':
-        return (
-          <span className="bg-blue-100 text-blue-900 border border-blue-300 text-[10px] font-bold px-2 py-0.5 rounded-full">
-            {isLogistics ? 'Secrétaire / Logistique' : 'Secrétariat Général'}
-          </span>
-        );
+        return <span className="bg-blue-100 text-blue-900 border border-blue-300 text-[10px] font-bold px-2 py-0.5 rounded-full">Secrétariat Général</span>;
       case 'CHILDREN_SECRETARY':
         return <span className="bg-purple-100 text-purple-900 border border-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-full">Secrétariat Enfants (EDD)</span>;
       case 'MINISTRY_LEADER':
@@ -206,6 +256,48 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
       {msg && (
         <div className={`p-4 rounded-xl text-xs font-bold border ${msg.isError ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}`}>
           {msg.text}
+        </div>
+      )}
+
+      {/* Identifiants créés prêts à être communiqués */}
+      {createdCredentials && (
+        <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300 shadow-sm space-y-3 animate-in fade-in">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <CheckCircle className="w-5 h-5 text-emerald-600" />
+              <h3 className="font-black text-sm text-emerald-950">
+                Coordonnées de Connexion à Transmettre
+              </h3>
+            </div>
+            <button
+              onClick={() => {
+                const text = `SIG-EBJP • Vos identifiants de connexion\nRôle : ${createdCredentials.roleLabel}\nIdentifiant : ${createdCredentials.identifier}\nMot de passe temporaire : ${createdCredentials.password}\nLien de connexion : https://ebjpignon.org/connexion`;
+                navigator.clipboard.writeText(text);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 3000);
+              }}
+              className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center space-x-1 cursor-pointer"
+            >
+              <span>{copied ? '✅ Copié !' : '📋 Copier les coordonnées'}</span>
+            </button>
+          </div>
+          <p className="text-xs text-emerald-800">
+            Communiquez ces identifiants au nouveau responsable (par SMS, WhatsApp ou en main propre). Il pourra modifier son mot de passe dès sa première connexion.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3 rounded-xl border border-emerald-200 text-xs">
+            <div>
+              <span className="text-slate-400 block text-[10px] font-bold uppercase">Rôle assigné</span>
+              <span className="font-bold text-slate-900">{createdCredentials.roleLabel}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 block text-[10px] font-bold uppercase">Identifiant (Email / Tél)</span>
+              <span className="font-mono font-bold text-church-900">{createdCredentials.identifier}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 block text-[10px] font-bold uppercase">Mot de passe provisoire</span>
+              <span className="font-mono font-bold text-emerald-700">{createdCredentials.password}</span>
+            </div>
+          </div>
         </div>
       )}
 
@@ -271,7 +363,7 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
             <thead className="bg-slate-50 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
               <tr>
                 <th className="px-4 py-3">Utilisateur / Fiche</th>
-                <th className="px-4 py-3">Rôle Paroissial</th>
+                <th className="px-4 py-3">Rôle Ecclésial</th>
                 <th className="px-4 py-3">Ministère assigné</th>
                 <th className="px-4 py-3">Statut</th>
                 <th className="px-4 py-3 text-right">Actions</th>
@@ -305,7 +397,23 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
                   </td>
 
                   <td className="px-4 py-3.5">
-                    {getRoleBadge(u.role, u.isLogisticsManager)}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
+                      <div>{getRoleBadge(u.role, u.isLogisticsManager)}</div>
+                      <select
+                        value={u.isLogisticsManager && u.role !== 'ADMIN' && u.role !== 'PASTOR_COUNCIL' ? 'LOGISTICS' : u.role}
+                        onChange={(e) => handleChangeRole(u.id, e.target.value)}
+                        className="text-[10px] font-bold border border-slate-200 rounded-lg px-1.5 py-0.5 bg-white hover:border-slate-400 focus:outline-none cursor-pointer text-slate-700 w-fit"
+                        title="Changer le rôle de ce compte"
+                      >
+                        <option value="ADMIN">ADMIN</option>
+                        <option value="PASTOR_COUNCIL">PASTEUR</option>
+                        <option value="SECRETARY">SECRÉTARIAT</option>
+                        <option value="CHILDREN_SECRETARY">ENFANTS (EDD)</option>
+                        <option value="LOGISTICS">LOGISTIQUE</option>
+                        <option value="MINISTRY_LEADER">MINISTÈRE</option>
+                        <option value="MEMBER">MEMBRE</option>
+                      </select>
+                    </div>
                   </td>
 
                   <td className="px-4 py-3.5">
@@ -373,7 +481,8 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
                 >
                   <option value="PASTOR_COUNCIL">Pasteur / Comité de Direction</option>
                   <option value="SECRETARY">Secrétariat Général</option>
-                  <option value="CHILDREN_SECRETARY">Secrétaire Département des Enfants (EDD)</option>
+                  <option value="CHILDREN_SECRETARY">Responsable Département des Enfants</option>
+                  <option value="LOGISTICS">Responsable Logistique & Matériel</option>
                   <option value="MINISTRY_LEADER">Responsable de Ministère (Jeunesse, Chorale...)</option>
                   <option value="ADMIN">Administrateur Système</option>
                 </select>
@@ -393,21 +502,6 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
                       <option key={m.id} value={m.id}>{m.name}</option>
                     ))}
                   </select>
-                </div>
-              )}
-
-              {formData.role === 'SECRETARY' && (
-                <div className="flex items-center space-x-2 p-2.5 bg-blue-50 rounded-xl border border-blue-200">
-                  <input
-                    type="checkbox"
-                    id="isLogistics"
-                    checked={formData.isLogisticsManager}
-                    onChange={(e) => setFormData({ ...formData, isLogisticsManager: e.target.checked })}
-                    className="rounded text-church-900"
-                  />
-                  <label htmlFor="isLogistics" className="font-bold text-blue-900 cursor-pointer">
-                    Responsable Logistique & Affiches d&apos;anniversaire (alertes J-7)
-                  </label>
                 </div>
               )}
 

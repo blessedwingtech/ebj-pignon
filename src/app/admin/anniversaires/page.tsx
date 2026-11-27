@@ -34,7 +34,7 @@ export default async function AdminAnniversariesPage({
   const monthAnniversaries = await getAnniversariesForMonth(selectedMonth);
 
   const user = session.user as any;
-  const isLogisticsManager = user.role === 'PASTOR_COUNCIL' || !!user.isLogisticsManager;
+  const isLogisticsManager = user.role === 'ADMIN' || user.role === 'PASTOR_COUNCIL' || !!user.isLogisticsManager;
 
   return (
     <div className="space-y-6">

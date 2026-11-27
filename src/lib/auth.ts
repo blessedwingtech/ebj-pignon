@@ -37,9 +37,24 @@ export const authOptions: NextAuthOptions = {
             ],
             isActive: true,
           },
-          include: {
-            member: true,
-            managedMinistry: true,
+          select: {
+            id: true,
+            email: true,
+            phone: true,
+            passwordHash: true,
+            role: true,
+            isLogisticsManager: true,
+            memberId: true,
+            managedMinistryId: true,
+            failedAttempts: true,
+            lockedUntil: true,
+            member: {
+              select: {
+                memberNumber: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
           },
         });
 
@@ -87,21 +102,38 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Identifiant ou mot de passe incorrect.');
         }
 
-        // Connexion réussie : réinitialiser les échecs et mettre à jour la dernière connexion
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            lastLoginAt: new Date(),
-            failedAttempts: 0,
-            lockedUntil: null,
-          },
-        });
+        // Connexion réussie : réinitialiser les échecs et vérifier les délégations en parallèle
+        const now = new Date();
+        const [, activeDelegation] = await Promise.all([
+          prisma.user.update({
+            where: { id: user.id },
+            data: {
+              lastLoginAt: now,
+              failedAttempts: 0,
+              lockedUntil: null,
+            },
+          }),
+          prisma.roleDelegation.findFirst({
+            where: {
+              userId: user.id,
+              isActive: true,
+              startDate: { lte: now },
+              endDate: { gte: now },
+            },
+            orderBy: { createdAt: 'desc' },
+          }),
+        ]);
+
+        const effectiveRole = activeDelegation ? activeDelegation.delegatedRole : user.role;
 
         return {
           id: user.id,
           email: user.email,
           phone: user.phone,
-          role: user.role,
+          role: effectiveRole,
+          originalRole: user.role,
+          isDelegated: !!activeDelegation,
+          delegationReason: activeDelegation?.reason || null,
           isLogisticsManager: user.isLogisticsManager,
           memberId: user.memberId,
           managedMinistryId: user.managedMinistryId,
@@ -115,6 +147,9 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = (user as any).role;
+        token.originalRole = (user as any).originalRole;
+        token.isDelegated = (user as any).isDelegated;
+        token.delegationReason = (user as any).delegationReason;
         token.memberId = (user as any).memberId;
         token.managedMinistryId = (user as any).managedMinistryId;
         token.isLogisticsManager = (user as any).isLogisticsManager;
@@ -127,6 +162,9 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role as Role;
+        (session.user as any).originalRole = token.originalRole;
+        (session.user as any).isDelegated = token.isDelegated;
+        (session.user as any).delegationReason = token.delegationReason;
         (session.user as any).memberId = token.memberId;
         (session.user as any).managedMinistryId = token.managedMinistryId;
         (session.user as any).isLogisticsManager = token.isLogisticsManager;

@@ -51,7 +51,23 @@ export default async function MemberPersonalDashboard() {
   });
 
   if (!member) {
-    redirect('/connexion');
+    return (
+      <div className="max-w-xl mx-auto my-12 bg-white p-8 rounded-3xl border border-slate-200 shadow-sm text-center space-y-4">
+        <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto">
+          <User className="w-8 h-8" />
+        </div>
+        <h2 className="text-lg font-bold text-slate-900">Fiche de fidèle non trouvée</h2>
+        <p className="text-xs text-slate-500 leading-relaxed">
+          Votre compte est bien actif, mais votre profil ecclésial n&apos;est pas encore rattaché au grand registre de l&apos;Église. Veuillez vous rapprocher du secrétariat général.
+        </p>
+        <Link
+          href="/"
+          className="inline-flex items-center px-4 py-2 bg-church-900 text-white rounded-xl text-xs font-bold hover:bg-church-800 transition-colors"
+        >
+          Retour à l&apos;accueil
+        </Link>
+      </div>
+    );
   }
 
   // 1. Détection de l'anniversaire du membre aujourd'hui
@@ -146,7 +162,7 @@ export default async function MemberPersonalDashboard() {
         </div>
       )}
 
-      {/* Carte d'identité paroissiale synthétique & Raccourcis */}
+      {/* Carte d'identité ecclésiale synthétique & Raccourcis */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-1 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center space-x-3 border-b border-slate-100 pb-4">
@@ -205,6 +221,8 @@ export default async function MemberPersonalDashboard() {
             initialSecondaryPhone={member.secondaryPhone}
             initialAddress={member.address}
             initialEmail={member.email}
+            initialPhotoUrl={member.photoUrl}
+            initialIsPhotoPublic={member.isPhotoPublic}
           />
 
           {/* Raccourcis vers les services de l'église */}

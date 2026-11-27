@@ -19,8 +19,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr" className="h-full">
-      <body className="h-full bg-slate-50 text-slate-900 antialiased font-sans">
+    <html lang="fr">
+      <body className="bg-slate-50 text-slate-900 antialiased font-sans">
         <SessionProviderWrapper>
           <LanguageProvider>
             <AppLayout>{children}</AppLayout>

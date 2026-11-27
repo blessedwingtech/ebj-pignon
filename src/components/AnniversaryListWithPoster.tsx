@@ -94,20 +94,24 @@ export default function AnniversaryListWithPoster({
                   </div>
 
                   <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-                    <button
-                      onClick={() => setActiveModalMember(item)}
-                      className="flex-1 py-1.5 px-3 bg-church-800 hover:bg-church-900 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm"
-                    >
-                      <ImageIcon className="w-3.5 h-3.5" />
-                      <span>Affiche HD</span>
-                    </button>
+                    {/* Seul le responsable logistique (ou administrateur) peut générer et télécharger l'affiche HD */}
+                    {isLogisticsManager && (
+                      <button
+                        onClick={() => setActiveModalMember(item)}
+                        className="flex-1 py-1.5 px-3 bg-amber-500 hover:bg-amber-600 text-church-950 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                        title="Télécharger l'affiche commémorative officielle (Réservé Logistique)"
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <span>Affiche HD</span>
+                      </button>
+                    )}
 
                     {item.phone && (
                       <a
                         href={`https://wa.me/${item.phone.replace(/[\s\-\+\(\)]/g, '')}?text=${whatsappMessage}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                        className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm flex-1"
                         title="Pré-alerte WhatsApp"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
@@ -174,20 +178,23 @@ export default function AnniversaryListWithPoster({
                   </div>
 
                   <div className="flex items-center gap-2 pt-2 border-t border-rose-100">
-                    <button
-                      onClick={() => setActiveModalMember(item)}
-                      className="flex-1 py-1.5 px-3 bg-church-800 hover:bg-church-900 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm"
-                    >
-                      <ImageIcon className="w-3.5 h-3.5" />
-                      <span>Générer Affiche HD</span>
-                    </button>
+                    {isLogisticsManager && (
+                      <button
+                        onClick={() => setActiveModalMember(item)}
+                        className="flex-1 py-1.5 px-3 bg-amber-500 hover:bg-amber-600 text-church-950 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                        title="Télécharger l'affiche commémorative (Logistique)"
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        <span>Affiche HD</span>
+                      </button>
+                    )}
 
                     {item.phone && (
                       <a
                         href={`https://wa.me/${item.phone.replace(/[\s\-\+\(\)]/g, '')}?text=${whatsappMessage}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                        className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm flex-1"
                         title="Envoyer vœux sur WhatsApp"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
@@ -266,6 +273,7 @@ export default function AnniversaryListWithPoster({
           anniversaryType={activeModalMember.typeLabel}
           years={activeModalMember.currentYears}
           phone={activeModalMember.phone}
+          canDownload={isLogisticsManager}
         />
       )}
     </div>

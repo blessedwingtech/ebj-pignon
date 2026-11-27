@@ -16,16 +16,19 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { phone, secondaryPhone, address, email } = body;
+    const { phone, secondaryPhone, address, email, photoUrl, isPhotoPublic } = body;
+
+    const dataToUpdate: any = {};
+    if (phone !== undefined) dataToUpdate.phone = phone ? phone.trim() : null;
+    if (secondaryPhone !== undefined) dataToUpdate.secondaryPhone = secondaryPhone ? secondaryPhone.trim() : null;
+    if (address !== undefined) dataToUpdate.address = address ? address.trim() : null;
+    if (email !== undefined) dataToUpdate.email = email ? email.trim() : null;
+    if (photoUrl !== undefined) dataToUpdate.photoUrl = photoUrl || null;
+    if (isPhotoPublic !== undefined) dataToUpdate.isPhotoPublic = Boolean(isPhotoPublic);
 
     const updated = await prisma.member.update({
       where: { id: userMemberId },
-      data: {
-        phone: phone ? phone.trim() : undefined,
-        secondaryPhone: secondaryPhone ? secondaryPhone.trim() : undefined,
-        address: address ? address.trim() : undefined,
-        email: email ? email.trim() : undefined,
-      },
+      data: dataToUpdate,
     });
 
     return NextResponse.json({ success: true, member: updated });

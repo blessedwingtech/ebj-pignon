@@ -132,7 +132,7 @@ export default function PrintableCertificate({
                 </span>
               </div>
               <div>
-                <span className="text-slate-500">Matricule Paroissial : </span>
+                <span className="text-slate-500">Matricule Ecclésial Officiel : </span>
                 <span className="font-mono font-bold text-slate-900">{member.memberNumber}</span>
               </div>
               <div>

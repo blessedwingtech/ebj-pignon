@@ -19,11 +19,15 @@ export default async function ChildrenAttendancesPage({
   }
 
   const role = (session.user as any).role;
-  if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY' && role !== 'CHILDREN_SECRETARY') {
+  if (role !== 'ADMIN' && role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY' && role !== 'CHILDREN_SECRETARY') {
     redirect('/connexion');
   }
 
+  // Liste des cultes et rassemblements nécessitant un pointage
   const services = await prisma.service.findMany({
+    where: {
+      requiresAttendance: true,
+    },
     orderBy: { date: 'desc' },
     take: 12,
   });
@@ -73,7 +77,8 @@ export default async function ChildrenAttendancesPage({
       firstName: m.firstName,
       lastName: m.lastName,
       birthDate: m.birthDate.toISOString(),
-      ageCategory: m.ageCategory,
+      ageCategory: 'CHILD',
+      isMinor: true,
       neighborhood: m.neighborhood,
       status: att?.status || 'ABSENT',
       checkinTime: att?.checkinTime ? att.checkinTime.toISOString() : null,
@@ -86,10 +91,10 @@ export default async function ChildrenAttendancesPage({
         <div>
           <h1 className="text-2xl font-black text-slate-900 flex items-center">
             <Baby className="w-7 h-7 mr-2 text-purple-700" />
-            Pointage École du Dimanche (EDD)
+            Présences — Département des Enfants
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Appel nominatif des enfants et juniors pour l&apos;École du Dimanche de l&apos;EBJP
+            Pointage nominatif et garderie des enfants lors des cultes et rassemblements de l&apos;EBJP
           </p>
         </div>
 
@@ -106,7 +111,7 @@ export default async function ChildrenAttendancesPage({
       {currentService ? (
         <AttendanceRoster
           serviceId={currentService.id}
-          serviceTitle={`EDD — ${currentService.title}`}
+          serviceTitle={`Enfants — ${currentService.title}`}
           serviceDate={formatDateFrench(currentService.date)}
           initialMembers={rosterRows}
           isCheckinOpenInitial={currentService.isCheckinOpen}

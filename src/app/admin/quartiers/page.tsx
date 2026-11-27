@@ -8,7 +8,7 @@ import { MapPin } from 'lucide-react';
 
 export default async function AdminNeighborhoodsPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user || (session.user as any).role !== 'PASTOR_COUNCIL') {
+  if (!session?.user || !['ADMIN', 'PASTOR_COUNCIL'].includes((session.user as any).role)) {
     redirect('/connexion');
   }
 
@@ -29,7 +29,7 @@ export default async function AdminNeighborhoodsPage() {
           Administration — Gestion des Quartiers de Pignon
         </h1>
         <p className="text-xs sm:text-sm text-slate-500">
-          Personnalisez la liste des zones géographiques et quartiers paroissiaux (ex: Lacoste, Centre-ville, Savane Plate)
+          Personnalisez la liste des zones géographiques et quartiers de l&apos;Église (ex: Lacoste, Centre-ville, Savane Plate)
         </p>
       </div>
 

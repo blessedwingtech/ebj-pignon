@@ -3,363 +3,182 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import prisma from '@/lib/prisma';
-import Link from 'next/link';
-import {
-  Users,
-  AlertTriangle,
-  Heart,
-  TrendingUp,
-  MapPin,
-  Calendar,
-  CheckCircle,
-  Briefcase,
-  ChevronRight,
-  Shield,
-} from 'lucide-react';
-import { getAnniversariesForDate } from '@/lib/anniversaries';
-import { formatDateFrench, calculateAge } from '@/lib/member-utils';
+import ExecutiveDashboard, { DashboardMember, DashboardService } from '@/components/ExecutiveDashboard';
+import { getAnniversariesForDate, getUpcomingAnniversaries7Days } from '@/lib/anniversaries';
+import { Shield } from 'lucide-react';
 
-export default async function PastorDashboard() {
+export default async function AdminDashboardPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user || (session.user as any).role !== 'PASTOR_COUNCIL') {
+  if (!session?.user || !['ADMIN', 'PASTOR_COUNCIL'].includes((session.user as any).role)) {
     redirect('/connexion');
   }
 
-  // 1. Statistiques globales
-  const totalMembers = await prisma.member.count();
-  const activeMembers = await prisma.member.count({ where: { status: 'ACTIVE' } });
-  const awayMembers = await prisma.member.count({ where: { status: 'STUDYING_WORKING_AWAY' } });
-  const transferredMembers = await prisma.member.count({ where: { status: 'TRANSFERRED' } });
+  // 1. Récupération de tous les membres avec leurs ministères
+  const rawMembers = await prisma.member.findMany({
+    select: {
+      id: true,
+      memberNumber: true,
+      firstName: true,
+      lastName: true,
+      gender: true,
+      birthDate: true,
+      ageCategory: true,
+      maritalStatus: true,
+      churchMembershipStatus: true,
+      status: true,
+      neighborhood: true,
+      phone: true,
+      baptismDate: true,
+      conversionDate: true,
+      createdAt: true,
+      memberships: {
+        include: {
+          ministry: {
+            select: { id: true, name: true, code: true },
+          },
+        },
+      },
+    },
+    orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+  });
 
-  // 2. Anniversaires du jour (Priorité 1 au chargement selon CDC)
-  const todayAnniversaries = await getAnniversariesForDate(new Date());
+  const formattedMembers: DashboardMember[] = rawMembers.map((m) => ({
+    id: m.id,
+    memberNumber: m.memberNumber,
+    firstName: m.firstName,
+    lastName: m.lastName,
+    gender: m.gender,
+    birthDate: m.birthDate.toISOString(),
+    ageCategory: m.ageCategory,
+    maritalStatus: m.maritalStatus,
+    churchMembershipStatus: m.churchMembershipStatus,
+    status: m.status,
+    neighborhood: m.neighborhood,
+    phone: m.phone,
+    baptismDate: m.baptismDate ? m.baptismDate.toISOString() : null,
+    conversionDate: m.conversionDate ? m.conversionDate.toISOString() : null,
+    createdAt: m.createdAt.toISOString(),
+    ministries: m.memberships.map((ms) => ({
+      id: ms.ministry.id,
+      name: ms.ministry.name,
+      code: ms.ministry.code,
+    })),
+  }));
 
-  // 3. Alertes d'absences en attente
+  // 2. Cultes et statistiques d'offices
+  const rawServices = await prisma.service.findMany({
+    include: {
+      attendances: { select: { id: true } },
+      servicePlans: { select: { id: true } },
+    },
+    orderBy: { date: 'desc' },
+    take: 10,
+  });
+
+  const formattedServices: DashboardService[] = rawServices.map((s) => ({
+    id: s.id,
+    title: s.title,
+    date: s.date.toISOString(),
+    startTime: s.startTime,
+    endTime: s.endTime,
+    attendancesCount: s.attendances.length,
+    assignedRolesCount: s.servicePlans.length,
+  }));
+
+  // 3. Quartiers & Ministères
+  const [neighborhoods, ministries] = await Promise.all([
+    prisma.neighborhood.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    prisma.ministry.findMany({ select: { id: true, name: true, code: true }, orderBy: { name: 'asc' } }),
+  ]);
+
+  // 4. Anniversaires du jour & J-7
+  const [todayAnniversaries, upcoming7DaysAnniversaries] = await Promise.all([
+    getAnniversariesForDate(new Date()),
+    getUpcomingAnniversaries7Days(),
+  ]);
+
+  // 5. Alertes d'absences en attente
   const pendingAlerts = await prisma.absenceAlert.findMany({
     where: { status: 'PENDING' },
     include: {
-      member: true,
+      member: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          neighborhood: true,
+        },
+      },
     },
-    take: 5,
+    take: 6,
     orderBy: { createdAt: 'desc' },
   });
 
-  // 4. Données démographiques pour graphiques / répartition
-  const allMembers = await prisma.member.findMany({
-    select: {
-      birthDate: true,
-      gender: true,
-      neighborhood: true,
-      baptismDate: true,
-    },
-  });
-
-  let maleCount = 0;
-  let femaleCount = 0;
-  let under18 = 0;
-  let youth18to35 = 0;
-  let adult36to60 = 0;
-  let senior60Plus = 0;
-
-  const neighborhoodMap: Record<string, number> = {};
-
-  for (const m of allMembers) {
-    if (m.gender === 'MALE') maleCount++;
-    else femaleCount++;
-
-    const age = calculateAge(m.birthDate);
-    if (age < 18) under18++;
-    else if (age <= 35) youth18to35++;
-    else if (age <= 60) adult36to60++;
-    else senior60Plus++;
-
-    const n = m.neighborhood || 'Non précisé';
-    neighborhoodMap[n] = (neighborhoodMap[n] || 0) + 1;
-  }
-
-  // 5. Dernier culte et taux de présence
-  const lastService = await prisma.service.findFirst({
-    where: { date: { lte: new Date() } },
-    orderBy: { date: 'desc' },
+  // 6. Requêtes de prière
+  const newPrayers = await prisma.prayerRequest.findMany({
+    where: { status: 'NEW' },
     include: {
-      attendances: true,
+      member: {
+        select: {
+          firstName: true,
+          lastName: true,
+        },
+      },
     },
+    take: 6,
+    orderBy: { createdAt: 'desc' },
   });
 
-  const lastAttendanceCount = lastService?.attendances.length || 0;
+  // 7. Compteurs registres & système
+  const [childPresentationsCount, marriagesCount, funeralsCount, usersCount, auditLogsCount] =
+    await Promise.all([
+      (prisma as any).childPresentation?.count ? (prisma as any).childPresentation.count() : 0,
+      (prisma as any).marriageRecord?.count ? (prisma as any).marriageRecord.count() : 0,
+      (prisma as any).funeralRecord?.count ? (prisma as any).funeralRecord.count() : 0,
+      prisma.user.count({ where: { isActive: true } }),
+      (prisma as any).auditLog?.count ? (prisma as any).auditLog.count() : 0,
+    ]);
+
+  const userRole = (session.user as any).role;
+  const isLogistics = !!(session.user as any).isLogisticsManager;
 
   return (
-    <div className="space-y-8">
-      {/* En-tête Dashboard */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+    <div className="space-y-6">
+      {/* En-tête exécutif */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="bg-amber-100 text-amber-900 border border-amber-300 text-xs px-2.5 py-0.5 rounded-full font-bold flex items-center">
-              <Shield className="w-3.5 h-3.5 mr-1 text-amber-800" />
-              Direction Pastorale & Comité
+            <span className="bg-church-100 text-church-900 border border-church-300 text-xs px-2.5 py-0.5 rounded-full font-bold flex items-center">
+              <Shield className="w-3.5 h-3.5 mr-1 text-church-800" />
+              Direction & Gouvernance — SIG-EBJP
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1">
-            Tableau de Bord Exécutif
+            Tableau de Bord Exécutif Multi-Rôles
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Vue d&apos;ensemble de la congrégation, des présences et du suivi spirituel
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-3">
-          <Link
-            href="/admin/membres/nouveau"
-            className="bg-church-900 hover:bg-church-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow-md transition-all flex items-center space-x-1.5"
-          >
-            <Users className="w-4 h-4" />
-            <span>Nouveau Membre</span>
-          </Link>
-          <Link
-            href="/admin/alertes"
-            className="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 font-bold px-4 py-2.5 rounded-xl text-xs shadow-sm transition-all flex items-center space-x-1.5"
-          >
-            <AlertTriangle className="w-4 h-4 text-rose-600" />
-            <span>Alertes ({pendingAlerts.length})</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* WIDGET PRIORITAIRE : Anniversaires du Jour */}
-      <div className="bg-gradient-to-r from-amber-500/10 via-amber-400/20 to-gold-500/10 border-2 border-gold-300/80 rounded-2xl p-5 shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center space-x-2">
-            <div className="p-2 bg-gold-500 text-church-950 rounded-xl shadow-sm">
-              <Heart className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                Anniversaires du Jour ({todayAnniversaries.length})
-              </h2>
-              <p className="text-xs text-slate-600">
-                Célébrations à souligner aujourd&apos;hui (contact fraternel recommandé)
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/admin/anniversaires"
-            className="text-xs font-bold text-church-800 hover:text-church-900 hover:underline flex items-center"
-          >
-            Voir le calendrier complet →
-          </Link>
-        </div>
-
-        {todayAnniversaries.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {todayAnniversaries.map((ann) => (
-              <div
-                key={ann.id}
-                className="bg-white p-3.5 rounded-xl border border-gold-200 shadow-sm flex items-center justify-between"
-              >
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
-                    {ann.typeLabel}
-                  </span>
-                  <h4 className="font-bold text-slate-900 text-sm mt-1">
-                    {ann.firstName} {ann.lastName}
-                  </h4>
-                  <p className="text-xs text-slate-500">
-                    Matricule: <span className="font-mono">{ann.memberNumber}</span> • {ann.currentYears} ans
-                  </p>
-                  {ann.phone && (
-                    <a
-                      href={`tel:${ann.phone}`}
-                      className="text-[11px] font-semibold text-church-700 hover:underline mt-0.5 inline-block"
-                    >
-                      📞 {ann.phone}
-                    </a>
-                  )}
-                </div>
-                <Link
-                  href={`/admin/membres/${ann.memberId}`}
-                  className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-lg"
-                  title="Voir le dossier"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-xs text-slate-500 italic py-1">
-            Aucun anniversaire de naissance, mariage ou baptême enregistré pour aujourd&apos;hui.
-          </p>
-        )}
-      </div>
-
-      {/* Cartes KPI clés */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Membres Actifs</span>
-            <div className="p-2 bg-emerald-50 text-emerald-700 rounded-xl">
-              <Users className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <span className="text-3xl font-black text-slate-900">{activeMembers}</span>
-            <span className="text-xs text-slate-500 ml-1.5">sur {totalMembers} inscrits</span>
-          </div>
-          <p className="text-[11px] text-emerald-700 font-semibold mt-1">
-            Résidents actifs à Pignon
-          </p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Mobilité (Ailleurs)</span>
-            <div className="p-2 bg-blue-50 text-blue-700 rounded-xl">
-              <Briefcase className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <span className="text-3xl font-black text-slate-900">{awayMembers}</span>
-            <span className="text-xs text-slate-500 ml-1.5">membres</span>
-          </div>
-          <p className="text-[11px] text-blue-700 font-semibold mt-1">
-            Étudiants / Travailleurs hors Pignon
-          </p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Dernier Culte</span>
-            <div className="p-2 bg-church-50 text-church-700 rounded-xl">
-              <CheckCircle className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <span className="text-3xl font-black text-slate-900">{lastAttendanceCount}</span>
-            <span className="text-xs text-slate-500 ml-1.5">présents</span>
-          </div>
-          <p className="text-[11px] text-church-700 font-semibold mt-1 truncate">
-            {lastService ? formatDateFrench(lastService.date) : 'Aucun culte'}
-          </p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Alertes Pastorales</span>
-            <div className="p-2 bg-rose-50 text-rose-700 rounded-xl">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <span className="text-3xl font-black text-rose-600">{pendingAlerts.length}</span>
-            <span className="text-xs text-slate-500 ml-1.5">à contacter</span>
-          </div>
-          <p className="text-[11px] text-rose-700 font-semibold mt-1">
-            3+ absences consécutives
+            Vues spécialisées pour Pasteur, Secrétariat, Logistique, Administration et Département des Enfants
           </p>
         </div>
       </div>
 
-      {/* Démographie & Quartiers (Graphiques & Répartitions) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Pyramide des âges et Genres */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <h3 className="font-bold text-slate-900 text-base flex items-center">
-            <TrendingUp className="w-4 h-4 mr-2 text-church-700" />
-            Démographie : Tranches d&apos;âge & Genre
-          </h3>
-
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center">
-              <span className="text-xs font-bold text-blue-900 uppercase">Hommes</span>
-              <p className="text-2xl font-black text-blue-950 mt-0.5">{maleCount}</p>
-              <span className="text-[11px] text-blue-700">
-                {totalMembers > 0 ? Math.round((maleCount / totalMembers) * 100) : 0}%
-              </span>
-            </div>
-            <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-center">
-              <span className="text-xs font-bold text-rose-900 uppercase">Femmes</span>
-              <p className="text-2xl font-black text-rose-950 mt-0.5">{femaleCount}</p>
-              <span className="text-[11px] text-rose-700">
-                {totalMembers > 0 ? Math.round((femaleCount / totalMembers) * 100) : 0}%
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-2 pt-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700">Enfants & Mineurs (&lt; 18 ans)</span>
-              <span className="font-bold text-slate-900">{under18} ({totalMembers > 0 ? Math.round((under18 / totalMembers) * 100) : 0}%)</span>
-            </div>
-            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-              <div
-                className="bg-amber-500 h-2.5 rounded-full"
-                style={{ width: `${totalMembers > 0 ? (under18 / totalMembers) * 100 : 0}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="font-semibold text-slate-700">Jeunes adultes (18 - 35 ans)</span>
-              <span className="font-bold text-slate-900">{youth18to35} ({totalMembers > 0 ? Math.round((youth18to35 / totalMembers) * 100) : 0}%)</span>
-            </div>
-            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-              <div
-                className="bg-church-600 h-2.5 rounded-full"
-                style={{ width: `${totalMembers > 0 ? (youth18to35 / totalMembers) * 100 : 0}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="font-semibold text-slate-700">Adultes (36 - 60 ans)</span>
-              <span className="font-bold text-slate-900">{adult36to60} ({totalMembers > 0 ? Math.round((adult36to60 / totalMembers) * 100) : 0}%)</span>
-            </div>
-            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-              <div
-                className="bg-emerald-600 h-2.5 rounded-full"
-                style={{ width: `${totalMembers > 0 ? (adult36to60 / totalMembers) * 100 : 0}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs pt-1">
-              <span className="font-semibold text-slate-700">Aînés (60+ ans)</span>
-              <span className="font-bold text-slate-900">{senior60Plus} ({totalMembers > 0 ? Math.round((senior60Plus / totalMembers) * 100) : 0}%)</span>
-            </div>
-            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-              <div
-                className="bg-purple-600 h-2.5 rounded-full"
-                style={{ width: `${totalMembers > 0 ? (senior60Plus / totalMembers) * 100 : 0}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Répartition géographique par quartier de Pignon */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <h3 className="font-bold text-slate-900 text-base flex items-center">
-            <MapPin className="w-4 h-4 mr-2 text-church-700" />
-            Répartition Géographique (Quartiers de Pignon)
-          </h3>
-
-          <div className="space-y-3 pt-1">
-            {Object.entries(neighborhoodMap).map(([name, count]) => {
-              const pct = totalMembers > 0 ? Math.round((count / totalMembers) * 100) : 0;
-              return (
-                <div key={name}>
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-bold text-slate-800">{name}</span>
-                    <span className="font-semibold text-slate-500">{count} membres ({pct}%)</span>
-                  </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                    <div
-                      className="bg-church-800 h-2 rounded-full"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <ExecutiveDashboard
+        initialTab={userRole === 'ADMIN' ? 'admin' : 'pasteur'}
+        members={formattedMembers}
+        services={formattedServices}
+        neighborhoods={neighborhoods}
+        ministries={ministries}
+        todayAnniversaries={todayAnniversaries}
+        upcoming7DaysAnniversaries={upcoming7DaysAnniversaries}
+        pendingAlerts={pendingAlerts}
+        newPrayers={newPrayers}
+        childPresentationsCount={childPresentationsCount}
+        marriagesCount={marriagesCount}
+        funeralsCount={funeralsCount}
+        usersCount={usersCount}
+        auditLogsCount={auditLogsCount}
+        isLogisticsUser={isLogistics}
+      />
     </div>
   );
 }

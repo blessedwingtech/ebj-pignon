@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { Role } from '@prisma/client';
+import { logAudit } from '@/lib/audit';
 
 // GET — Liste des comptes utilisateurs
 export async function GET(req: NextRequest) {
@@ -104,17 +105,35 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
+    let resolvedRole: Role = role as Role;
+    let resolvedIsLogistics = !!isLogisticsManager;
+    if (role === 'LOGISTICS') {
+      resolvedRole = Role.MINISTRY_LEADER;
+      resolvedIsLogistics = true;
+    }
+
     const newUser = await prisma.user.create({
       data: {
         email: email ? email.trim().toLowerCase() : null,
         phone: phone ? phone.trim() : null,
         passwordHash,
-        role: role as Role,
-        isLogisticsManager: !!isLogisticsManager,
+        role: resolvedRole,
+        isLogisticsManager: resolvedIsLogistics,
         managedMinistryId: managedMinistryId || null,
         memberId: memberId || null,
         isActive: true,
       },
+    });
+
+    await logAudit({
+      userId: (session.user as any).id,
+      userEmail: session.user.email,
+      userName: session.user.name,
+      userRole: currentRole,
+      action: 'USER_CREATED',
+      targetType: 'User',
+      targetId: newUser.id,
+      details: `Création du compte utilisateur ${newUser.email || newUser.phone} avec le rôle ${newUser.role}`,
     });
 
     return NextResponse.json({ success: true, user: { id: newUser.id, email: newUser.email, role: newUser.role } });
@@ -124,7 +143,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// PATCH — Activer/Désactiver ou Réinitialiser mot de passe
+// PATCH — Activer/Désactiver, Changer rôle ou Réinitialiser mot de passe
 export async function PATCH(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
@@ -138,7 +157,7 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { userId, action, newPassword } = body;
+    const { userId, action, newPassword, newRole } = body;
 
     if (!userId) {
       return NextResponse.json({ error: 'ID utilisateur manquant' }, { status: 400 });
@@ -152,7 +171,55 @@ export async function PATCH(req: NextRequest) {
         where: { id: userId },
         data: { isActive: !targetUser.isActive },
       });
+
+      await logAudit({
+        userId: (session.user as any).id,
+        userEmail: session.user.email,
+        userName: session.user.name,
+        userRole: currentRole,
+        action: 'STATUS_TOGGLED',
+        targetType: 'User',
+        targetId: userId,
+        details: `Compte ${targetUser.email || targetUser.phone} : ${updated.isActive ? 'Activé' : 'Désactivé'}`,
+      });
+
       return NextResponse.json({ success: true, isActive: updated.isActive });
+    }
+
+    if (action === 'CHANGE_ROLE') {
+      if (!newRole) {
+        return NextResponse.json({ error: 'Nouveau rôle manquant' }, { status: 400 });
+      }
+      const targetUser = await prisma.user.findUnique({ where: { id: userId } });
+      if (!targetUser) return NextResponse.json({ error: 'Utilisateur introuvable' }, { status: 404 });
+
+      let resolvedRole: Role = Role.MINISTRY_LEADER;
+      let isLogistics = false;
+      if (newRole === 'LOGISTICS') {
+        resolvedRole = Role.MINISTRY_LEADER;
+        isLogistics = true;
+      } else {
+        resolvedRole = newRole as Role;
+        isLogistics = false;
+      }
+
+      const updated = await prisma.user.update({
+        where: { id: userId },
+        data: { role: resolvedRole, isLogisticsManager: isLogistics },
+      });
+
+      await logAudit({
+        userId: (session.user as any).id,
+        userEmail: session.user.email,
+        userName: session.user.name,
+        userRole: currentRole,
+        action: 'ROLE_CHANGED',
+        targetType: 'User',
+        targetId: userId,
+        details: `Changement de rôle pour ${targetUser.email || targetUser.phone} : ${targetUser.role} (Logistique: ${targetUser.isLogisticsManager}) → ${updated.role} (Logistique: ${updated.isLogisticsManager})`,
+      });
+
+      return NextResponse.json({ success: true, role: updated.role, isLogisticsManager: updated.isLogisticsManager });
     }
 
     if (action === 'RESET_PASSWORD') {
@@ -160,7 +227,7 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ error: 'Le nouveau mot de passe doit comporter au moins 6 caractères.' }, { status: 400 });
       }
       const passwordHash = await bcrypt.hash(newPassword, 10);
-      await prisma.user.update({
+      const targetUser = await prisma.user.update({
         where: { id: userId },
         data: {
           passwordHash,
@@ -169,6 +236,18 @@ export async function PATCH(req: NextRequest) {
           mustChangePassword: true,
         },
       });
+
+      await logAudit({
+        userId: (session.user as any).id,
+        userEmail: session.user.email,
+        userName: session.user.name,
+        userRole: currentRole,
+        action: 'PASSWORD_RESET',
+        targetType: 'User',
+        targetId: userId,
+        details: `Réinitialisation de mot de passe pour ${targetUser.email || targetUser.phone}`,
+      });
+
       return NextResponse.json({ success: true, message: 'Mot de passe réinitialisé.' });
     }
 

@@ -32,7 +32,12 @@ export default async function SecretaryMemberDetailPage({ params }: { params: { 
   }
 
   const role = (session.user as any).role;
-  if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+  if (
+    role !== 'ADMIN' &&
+    role !== 'PASTOR_COUNCIL' &&
+    role !== 'SECRETARY' &&
+    role !== 'CHILDREN_SECRETARY'
+  ) {
     redirect('/connexion');
   }
 
@@ -328,7 +333,11 @@ export default async function SecretaryMemberDetailPage({ params }: { params: { 
               <CreditCard className="w-4 h-4 mr-2 text-church-700" />
               Carte de Membre
             </h3>
-            <MembershipCardView member={member} qrCodeDataUrl={qrCodeDataUrl} />
+            <MembershipCardView
+              member={member}
+              qrCodeDataUrl={qrCodeDataUrl}
+              canDownload={['ADMIN', 'PASTOR_COUNCIL'].includes((session.user as any).role)}
+            />
           </div>
         </div>
       </div>

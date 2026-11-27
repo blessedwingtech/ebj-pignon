@@ -477,7 +477,7 @@ export default async function MemberDetailPage({ params }: { params: { id: strin
               <CreditCard className="w-4 h-4 mr-2 text-church-700" />
               Carte Officielle de Membre
             </h3>
-            <MembershipCardView member={member} qrCodeDataUrl={qrCodeDataUrl} />
+            <MembershipCardView member={member} qrCodeDataUrl={qrCodeDataUrl} canDownload={true} />
           </div>
         </div>
       </div>
