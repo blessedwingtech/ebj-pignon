@@ -26,6 +26,8 @@ RUN npm run build
 FROM node:20-alpine AS runner
 WORKDIR /app
 
+RUN apk add --no-cache openssl libc6-compat
+
 ENV NODE_ENV production
 ENV NEXT_TELEMETRY_DISABLED 1
 ENV PORT 3000
@@ -33,6 +35,9 @@ ENV HOSTNAME "0.0.0.0"
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
+
+# Prisma CLI pour exécuter db push / migrations directement dans le conteneur
+RUN npm install -g prisma@5.21.1
 
 # Création du dossier d'upload local persistant
 RUN mkdir -p /app/public/uploads && chown -R nextjs:nodejs /app/public/uploads

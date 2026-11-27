@@ -1,7 +1,7 @@
 version: '3.8'
 
 services:
-  # Base de données PostgreSQL
+  # Base de données PostgreSQL isolée (aucun port exposé sur l'hôte)
   postgres:
     image: postgres:16-alpine
     container_name: ebjp_postgres
@@ -10,10 +10,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-ebjp_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ebjp_password}
       POSTGRES_DB: ${POSTGRES_DB:-ebjp_db}
-    ports:
-      - "5432:5432"
     volumes:
       - ebjp_postgres_data:/var/lib/postgresql/data
+    networks:
+      - ebjp_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ebjp_user} -d ${POSTGRES_DB:-ebjp_db}"]
       interval: 5s
@@ -31,16 +31,29 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${APP_PORT:-3010}:3000"
+    networks:
+      - ebjp_network
     environment:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-ebjp_user}:${POSTGRES_PASSWORD:-ebjp_password}@postgres:5432/${POSTGRES_DB:-ebjp_db}?schema=public"
-      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change-this-ultra-secure-random-secret-key-ebjp-2026}
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+      NEXTAUTH_URL: ${NEXTAUTH_URL}
       STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
       LOCAL_UPLOAD_DIR: "/app/public/uploads"
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
       ABSENCE_ALERT_THRESHOLD: ${ABSENCE_ALERT_THRESHOLD:-3}
     volumes:
       - ebjp_uploads:/app/public/uploads
+
+networks:
+  ebjp_network:
+    name: ebjp_network
+    driver: bridge
 
 volumes:
   ebjp_postgres_data:
