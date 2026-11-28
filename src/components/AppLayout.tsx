@@ -113,6 +113,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         items: [
           { label: t('members'), href: '/admin/membres', icon: <Users className="w-4 h-4" /> },
           { label: t('neighborhoods'), href: '/admin/quartiers', icon: <MapPin className="w-4 h-4" /> },
+          { label: 'Ministères & Groupes', href: '/admin/ministeres', icon: <Layers className="w-4 h-4" /> },
         ],
       },
       {

@@ -161,6 +161,7 @@ export default async function PastorDashboardPage() {
 
       <ExecutiveDashboard
         initialTab="pasteur"
+        showRoleTabs={(session.user as any).role === 'ADMIN'}
         members={formattedMembers}
         services={formattedServices}
         neighborhoods={neighborhoods}

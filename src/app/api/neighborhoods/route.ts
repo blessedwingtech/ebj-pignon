@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     }
 
     const role = (session.user as any).role;
-    if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+    if (!['ADMIN', 'PASTOR_COUNCIL', 'SECRETARY'].includes(role)) {
       return NextResponse.json({ error: 'Action non autorisée.' }, { status: 403 });
     }
 
@@ -57,7 +57,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     const role = (session.user as any).role;
-    if (role !== 'PASTOR_COUNCIL' && role !== 'SECRETARY') {
+    if (!['ADMIN', 'PASTOR_COUNCIL', 'SECRETARY'].includes(role)) {
       return NextResponse.json({ error: 'Action non autorisée.' }, { status: 403 });
     }
 

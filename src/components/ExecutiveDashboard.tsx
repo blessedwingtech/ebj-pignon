@@ -59,6 +59,7 @@ export interface DashboardService {
 
 export interface ExecutiveDashboardProps {
   initialTab?: 'pasteur' | 'secretaire' | 'admin' | 'logistique' | 'enfants';
+  showRoleTabs?: boolean;
   members: DashboardMember[];
   services: DashboardService[];
   neighborhoods: { id: string; name: string }[];
@@ -77,6 +78,7 @@ export interface ExecutiveDashboardProps {
 
 export default function ExecutiveDashboard({
   initialTab = 'pasteur',
+  showRoleTabs = true,
   members,
   services,
   neighborhoods,
@@ -268,7 +270,8 @@ export default function ExecutiveDashboard({
 
   return (
     <div className="space-y-6">
-      {/* 1. SÉLECTEUR D'ONGLETS EXÉCUTIFS */}
+      {/* 1. SÉLECTEUR D'ONGLETS EXÉCUTIFS (réservé à l'Administrateur Global) */}
+      {showRoleTabs && (
       <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-1.5 overflow-x-auto scrollbar-thin">
         <button
           onClick={() => setActiveTab('pasteur')}
@@ -330,6 +333,7 @@ export default function ExecutiveDashboard({
           <span>{isCreole ? '5. Depatman Timoun' : '5. Département des Enfants'}</span>
         </button>
       </div>
+      )}
 
       {/* 2. BARRE DE FILTRES DÉMOGRAPHIQUES MULTI-CRITÈRES */}
       <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
