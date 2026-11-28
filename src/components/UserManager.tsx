@@ -16,6 +16,7 @@ import {
   Loader2,
   X,
   Search,
+  MessageCircle,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n/LanguageContext';
 
@@ -262,27 +263,62 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
       {/* Identifiants créés prêts à être communiqués */}
       {createdCredentials && (
         <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300 shadow-sm space-y-3 animate-in fade-in">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center space-x-2">
               <CheckCircle className="w-5 h-5 text-emerald-600" />
               <h3 className="font-black text-sm text-emerald-950">
                 Coordonnées de Connexion à Transmettre
               </h3>
             </div>
-            <button
-              onClick={() => {
-                const text = `SIG-EBJP • Vos identifiants de connexion\nRôle : ${createdCredentials.roleLabel}\nIdentifiant : ${createdCredentials.identifier}\nMot de passe temporaire : ${createdCredentials.password}\nLien de connexion : https://ebjpignon.org/connexion`;
-                navigator.clipboard.writeText(text);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 3000);
-              }}
-              className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center space-x-1 cursor-pointer"
-            >
-              <span>{copied ? '✅ Copié !' : '📋 Copier les coordonnées'}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              {/* Bouton WhatsApp */}
+              {(() => {
+                const waMessage = encodeURIComponent(
+                  `🏛️ *SIG-EBJP — Église Baptiste Jérusalem de Pignon*\n\nBonjou! Kont ou kreye nan sistèm jesyon legliz la.\n\n📋 *Vos identifiants de connexion :*\n👤 Rôle : ${createdCredentials.roleLabel}\n📧 Identifiant : ${createdCredentials.identifier}\n🔑 Mot de passe : ${createdCredentials.password}\n\n🔗 Lien de connexion :\nhttps://ebj.bittonik.com/connexion\n\n⚠️ Veuillez changer votre mot de passe après la première connexion.\nBondye beni w! 🙏`
+                );
+                // Utiliser le téléphone du membre lié ou ouvrir WhatsApp sans numéro
+                const memberUser = users.find(u => 
+                  (u.email === createdCredentials.identifier || u.phone === createdCredentials.identifier)
+                );
+                const phone = memberUser?.phone?.replace(/[\s\-\+\(\)]/g, '') || 
+                              memberUser?.member ? '' : '';
+                const waUrl = phone
+                  ? `https://wa.me/${phone}?text=${waMessage}`
+                  : `https://wa.me/?text=${waMessage}`;
+                return (
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center space-x-1.5 cursor-pointer"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>Envoyer via WhatsApp</span>
+                  </a>
+                );
+              })()}
+              <button
+                onClick={() => {
+                  const text = `SIG-EBJP • Vos identifiants de connexion\nRôle : ${createdCredentials.roleLabel}\nIdentifiant : ${createdCredentials.identifier}\nMot de passe temporaire : ${createdCredentials.password}\nLien de connexion : https://ebj.bittonik.com/connexion`;
+                  navigator.clipboard.writeText(text);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 3000);
+                }}
+                className="px-3.5 py-1.5 bg-church-900 hover:bg-church-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center space-x-1 cursor-pointer"
+              >
+                <span>{copied ? '✅ Copié !' : '📋 Copier'}</span>
+              </button>
+              <button
+                onClick={() => setCreatedCredentials(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                title="Fermer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
           <p className="text-xs text-emerald-800">
-            Communiquez ces identifiants au nouveau responsable (par SMS, WhatsApp ou en main propre). Il pourra modifier son mot de passe dès sa première connexion.
+            Communiquez ces identifiants au nouveau responsable. Il pourra modifier son mot de passe dès sa première connexion.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-3 rounded-xl border border-emerald-200 text-xs">
             <div>
