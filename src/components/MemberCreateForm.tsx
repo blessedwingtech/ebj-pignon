@@ -44,6 +44,14 @@ export default function MemberCreateForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
+  const [createdMember, setCreatedMember] = useState<{
+    firstName: string;
+    lastName: string;
+    memberNumber: string;
+    phone: string;
+    email: string;
+  } | null>(null);
+  const [credentialsSent, setCredentialsSent] = useState(false);
 
   // Spécifique Enfants
   const [fatherName, setFatherName] = useState('');
@@ -217,8 +225,14 @@ export default function MemberCreateForm({
 
       const data = await res.json();
       if (res.ok) {
-        router.push(redirectPath);
-        router.refresh();
+        // Afficher les identifiants au lieu de rediriger immédiatement
+        setCreatedMember({
+          firstName: formData.firstName.trim(),
+          lastName: formData.lastName.trim(),
+          memberNumber: data.member.memberNumber,
+          phone: formData.phone || parentPhone || '',
+          email: formData.email || '',
+        });
       } else {
         setError(data.error || 'Erreur lors de la création.');
       }
@@ -260,6 +274,112 @@ export default function MemberCreateForm({
   );
 
   return (
+    <>
+      {/* Modal de succès avec identifiants à transmettre */}
+      {createdMember && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-emerald-200 space-y-5">
+            {/* En-tête */}
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <CheckCircle className="w-7 h-7" />
+              </div>
+              <div>
+                <h3 className="font-black text-slate-900 text-base">
+                  Membre enregistré avec succès !
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {createdMember.firstName} {createdMember.lastName} — {createdMember.memberNumber}
+                </p>
+              </div>
+            </div>
+
+            {/* Identifiants de connexion */}
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5">
+              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Identifiants de connexion du membre
+              </h4>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Matricule / Identifiant</span>
+                  <span className="font-mono font-bold text-church-900 text-sm">{createdMember.memberNumber}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Mot de passe par défaut</span>
+                  <span className="font-mono font-bold text-emerald-700 text-sm">{createdMember.memberNumber}</span>
+                </div>
+              </div>
+              {createdMember.email && (
+                <p className="text-[11px] text-slate-500">
+                  Email : <span className="font-medium">{createdMember.email}</span> (peut aussi servir de login)
+                </p>
+              )}
+              <p className="text-[11px] text-amber-700 bg-amber-50 px-2 py-1 rounded-lg border border-amber-200">
+                ⚠️ Le mot de passe par défaut est le matricule. Le membre devrait le changer à sa première connexion.
+              </p>
+            </div>
+
+            {/* Indicateur + boutons */}
+            <div className="space-y-3">
+              {credentialsSent && (
+                <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                  <CheckCircle className="w-4 h-4 shrink-0" />
+                  <span className="font-bold">Identifiants envoyés via WhatsApp ✓</span>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                {/* Bouton WhatsApp */}
+                {(() => {
+                  const phone = (createdMember.phone || '').replace(/[\s\-\+\(\)]/g, '');
+                  const waMessage = encodeURIComponent(
+                    `🏛️ *Église Baptiste Jérusalem de Pignon*\n\nBonjou ${createdMember.firstName}! Ou enskri nan sistèm jesyon legliz la (SIG-EBJP).\n\n📋 *Vos identifiants de connexion :*\n👤 Matricule : ${createdMember.memberNumber}\n🔑 Mot de passe : ${createdMember.memberNumber}\n\n🔗 Connectez-vous ici :\nhttps://ebj.bittonik.com/connexion\n\n⚠️ Changez votre mot de passe après la première connexion.\nBondye beni w! 🙏`
+                  );
+                  const waUrl = phone
+                    ? `https://wa.me/${phone}?text=${waMessage}`
+                    : `https://wa.me/?text=${waMessage}`;
+                  return (
+                    <a
+                      href={waUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setCredentialsSent(true)}
+                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>{phone ? 'Envoyer via WhatsApp' : 'Ouvrir WhatsApp (sans numéro)'}</span>
+                    </a>
+                  );
+                })()}
+
+                {/* Bouton copier */}
+                <button
+                  onClick={() => {
+                    const text = `SIG-EBJP — Identifiants de ${createdMember.firstName} ${createdMember.lastName}\nMatricule : ${createdMember.memberNumber}\nMot de passe : ${createdMember.memberNumber}\nConnexion : https://ebj.bittonik.com/connexion`;
+                    navigator.clipboard.writeText(text);
+                    setCredentialsSent(true);
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-3 bg-church-900 hover:bg-church-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm"
+                >
+                  📋 Copier
+                </button>
+              </div>
+
+              {/* Bouton continuer */}
+              <button
+                onClick={() => {
+                  router.push(redirectPath);
+                  router.refresh();
+                }}
+                className="w-full px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-all border border-slate-200"
+              >
+                {credentialsSent ? '✅ Continuer vers la liste des membres' : 'Continuer sans envoyer →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     <form onSubmit={handleSubmit} className="space-y-6">
       {isChildrenSecretary && (
         <div className="p-4 bg-purple-50 border border-purple-200 text-purple-900 rounded-2xl text-xs flex items-center space-x-3">
@@ -934,5 +1054,6 @@ export default function MemberCreateForm({
         </button>
       </div>
     </form>
+    </>
   );
 }
