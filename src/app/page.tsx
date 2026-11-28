@@ -180,7 +180,7 @@ export default async function HomePage() {
               </blockquote>
 
               <div className="mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-church-200/80">
-                <span className="font-semibold text-gold-200/90">Convention Baptiste d&apos;Haïti</span>
+                <span className="font-semibold text-gold-200/90">Église Baptiste Jérusalem</span>
                 <span>Pignon, Dép. du Nord</span>
               </div>
             </div>
@@ -246,7 +246,7 @@ export default async function HomePage() {
           </div>
           <div>
             <span className="text-xl sm:text-2xl font-black text-slate-900 block leading-tight">100%</span>
-            <span className="text-[11px] font-semibold text-slate-500">Bilingue FR / Kreyòl</span>
+            <span className="text-[11px] font-semibold text-slate-500">Sécurisé &amp; Centralisé</span>
           </div>
         </div>
       </section>

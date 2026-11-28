@@ -3,6 +3,7 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
 import prisma from './prisma';
 import { Role } from '@prisma/client';
+import { ensureBootstrapAdmin } from './bootstrap-admin';
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -24,6 +25,8 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.identifier || !credentials?.password) {
           throw new Error('Veuillez renseigner votre email ou téléphone ainsi que votre mot de passe.');
         }
+
+        await ensureBootstrapAdmin();
 
         const identifier = credentials.identifier.trim();
 

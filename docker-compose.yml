@@ -36,6 +36,8 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-ebjp_user}:${POSTGRES_PASSWORD:-ebjp_password}@postgres:5432/${POSTGRES_DB:-ebjp_db}?schema=public"
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
       NEXTAUTH_URL: ${NEXTAUTH_URL}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ebjpignon.org}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
       LOCAL_UPLOAD_DIR: "/app/public/uploads"
       S3_ENDPOINT: ${S3_ENDPOINT:-}

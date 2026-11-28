@@ -217,7 +217,7 @@ export default function MembershipCardView({
         ctx.textAlign = 'center';
         ctx.fillStyle = '#93c5fd';
         ctx.font = 'bold 14px "Segoe UI", sans-serif';
-        ctx.fillText("RÉPUBLIQUE D'HAÏTI • CONVENTION BAPTISTE", W / 2, 58);
+        ctx.fillText("RÉPUBLIQUE D'HAÏTI • DÉPARTEMENT DU NORD", W / 2, 58);
 
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 26px "Segoe UI", sans-serif';
@@ -366,7 +366,7 @@ export default function MembershipCardView({
         ctx.textAlign = 'left';
         ctx.fillStyle = '#93c5fd';
         ctx.font = 'bold 14px "Segoe UI", sans-serif';
-        ctx.fillText("RÉPUBLIQUE D'HAÏTI • CONVENTION BAPTISTE D'HAÏTI", 48, 56);
+        ctx.fillText("RÉPUBLIQUE D'HAÏTI • DÉPARTEMENT DU NORD", 48, 56);
 
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 28px "Segoe UI", sans-serif';
@@ -610,7 +610,7 @@ export default function MembershipCardView({
                 </div>
                 <div>
                   <span className="text-[8px] sm:text-[9px] tracking-wider uppercase text-blue-200 font-bold block leading-tight">
-                    RÉPUBLIQUE D&apos;HAÏTI • CONVENTION BAPTISTE
+                    RÉPUBLIQUE D&apos;HAÏTI • DÉPARTEMENT DU NORD
                   </span>
                   <h3 className="font-black text-xs sm:text-sm tracking-tight text-white leading-tight">
                     ÉGLISE BAPTISTE JÉRUSALEM
@@ -742,7 +742,7 @@ export default function MembershipCardView({
             {/* En-tête Portrait */}
             <div className="text-center border-b border-white/15 pb-2.5 pt-1 relative z-10">
               <span className="text-[8px] tracking-wider uppercase text-blue-200 font-bold block">
-                RÉPUBLIQUE D&apos;HAÏTI • CONVENTION BAPTISTE
+                RÉPUBLIQUE D&apos;HAÏTI • DÉPARTEMENT DU NORD
               </span>
               <h3 className="font-black text-sm text-white leading-tight mt-0.5">
                 ÉGLISE BAPTISTE JÉRUSALEM

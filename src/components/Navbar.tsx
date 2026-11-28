@@ -138,33 +138,8 @@ export default function Navbar() {
             })}
           </div>
 
-          {/* Sélecteur de langue & Session utilisateur */}
+          {/* Session utilisateur (sélecteur bilingue masqué pour le moment) */}
           <div className="hidden md:flex items-center space-x-3">
-            {/* Bouton de bascule de langue FR / Kreyòl */}
-            <div className="flex items-center bg-church-900 rounded-lg p-0.5 border border-church-800">
-              <button
-                type="button"
-                onClick={() => setLanguage('fr')}
-                className={`px-2 py-1 rounded text-[11px] font-bold transition-all ${
-                  language === 'fr'
-                    ? 'bg-gold-500 text-church-950 shadow-sm'
-                    : 'text-church-200 hover:text-white'
-                }`}
-              >
-                FR
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('ht')}
-                className={`px-2 py-1 rounded text-[11px] font-bold transition-all ${
-                  language === 'ht'
-                    ? 'bg-gold-500 text-church-950 shadow-sm'
-                    : 'text-church-200 hover:text-white'
-                }`}
-              >
-                KREYÒL
-              </button>
-            </div>
 
             {session ? (
               <div className="flex items-center space-x-3 bg-church-900/80 px-3 py-1.5 rounded-xl border border-church-800">

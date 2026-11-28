@@ -132,7 +132,7 @@ function LoginForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
         <div>
           <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
             Identifiant (Email, Téléphone ou Matricule)
@@ -141,9 +141,10 @@ function LoginForm() {
             <input
               type="text"
               required
+              autoComplete="off"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="ex: pasteur@ebjpignon.org ou EBJP-2019-0030"
+              placeholder="ex: admin@ebjpignon.org"
               className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-church-600 focus:bg-white transition-all text-slate-900"
             />
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -168,9 +169,10 @@ function LoginForm() {
             <input
               type="password"
               required
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="•••••••• ou votre matricule"
+              placeholder="••••••••"
               className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-church-600 focus:bg-white transition-all text-slate-900"
             />
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -198,7 +200,8 @@ function LoginForm() {
         </button>
       </form>
 
-      {/* Comptes de test pour démonstration */}
+      {/* Comptes de test pour démonstration (uniquement en développement) */}
+      {process.env.NODE_ENV !== 'production' && (
       <div className="mt-8 pt-5 border-t border-slate-100">
         <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 text-center">
           Accès Rapides de Démonstration (Seed)
@@ -262,6 +265,7 @@ function LoginForm() {
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }

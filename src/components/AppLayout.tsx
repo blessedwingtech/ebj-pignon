@@ -508,31 +508,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
               />
             )}
 
-            {/* Sélecteur de Langue FR / KREYÒL */}
-            <div className="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200/80">
-              <button
-                type="button"
-                onClick={() => setLanguage('fr')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                  language === 'fr'
-                    ? 'bg-church-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                FR
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('ht')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                  language === 'ht'
-                    ? 'bg-church-900 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                KREYÒL
-              </button>
-            </div>
+            {/* Sélecteur de Langue FR / KREYÒL masqué pour le moment (Français uniquement) */}
 
             {/* Session utilisateur desktop */}
             {session ? (

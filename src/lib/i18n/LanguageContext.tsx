@@ -19,10 +19,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>('fr');
 
   useEffect(() => {
-    const saved = localStorage.getItem('ebjp_lang') as Language;
-    if (saved === 'fr' || saved === 'ht') {
-      setLanguageState(saved);
-    }
+    // Mode français uniquement pour le moment (sélecteur bilingue masqué)
+    setLanguageState('fr');
   }, []);
 
   const setLanguage = (lang: Language) => {

@@ -86,13 +86,13 @@ export default function PrintableCertificate({
         {/* 1. EN-TÊTE OFFICIELLE DE L'ÉGLISE */}
         <div className="text-center border-b-2 border-slate-900 pb-6 space-y-2">
           <h1 className="text-2xl sm:text-3xl font-black tracking-wider uppercase text-slate-900 font-sans">
-            ÉGLISE BAPTISE JÉRUSALEM DE PIGNON
+            ÉGLISE BAPTISTE JÉRUSALEM DE PIGNON
           </h1>
           <p className="text-xs uppercase tracking-widest text-slate-600 font-sans font-bold">
             Pignon, Département du Nord, République d&apos;Haïti
           </p>
           <p className="text-[11px] text-slate-500 font-sans">
-            Affiliée à la Convention Baptiste d&apos;Haïti (CBH) • Tél : +509 3700-0000 • Email : contact@ebjpignon.org
+            Tél : +509 3700-0000 • Email : contact@ebjpignon.org
           </p>
         </div>
 
