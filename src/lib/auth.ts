@@ -18,7 +18,7 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: 'Identifiant et Mot de passe',
       credentials: {
-        identifier: { label: "Email ou Téléphone", type: "text", placeholder: "ex: pasteur@ebjpignon.org ou +509 3700-1111" },
+        identifier: { label: "Email ou Téléphone", type: "text", placeholder: "ex: pasteur@eglisebaptistejerusalem.org ou +509 3700-1111" },
         password: { label: "Mot de passe", type: "password" },
       },
       async authorize(credentials) {

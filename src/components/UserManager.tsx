@@ -274,7 +274,7 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
               {/* Bouton WhatsApp */}
               {(() => {
                 const waMessage = encodeURIComponent(
-                  `🏛️ *SIG-EBJP — Église Baptiste Jérusalem de Pignon*\n\nBonjou! Kont ou kreye nan sistèm jesyon legliz la.\n\n📋 *Vos identifiants de connexion :*\n👤 Rôle : ${createdCredentials.roleLabel}\n📧 Identifiant : ${createdCredentials.identifier}\n🔑 Mot de passe : ${createdCredentials.password}\n\n🔗 Lien de connexion :\nhttps://ebj.bittonik.com/connexion\n\n⚠️ Veuillez changer votre mot de passe après la première connexion.\nBondye beni w! 🙏`
+                  `🏛️ *SIG-EBJP — Église Baptiste Jérusalem de Pignon*\n\nBonjou! Kont ou kreye nan sistèm jesyon legliz la.\n\n📋 *Vos identifiants de connexion :*\n👤 Rôle : ${createdCredentials.roleLabel}\n📧 Identifiant : ${createdCredentials.identifier}\n🔑 Mot de passe : ${createdCredentials.password}\n\n🔗 Lien de connexion :\nhttps://eglisebaptistejerusalem.org/connexion\n\n⚠️ Veuillez changer votre mot de passe après la première connexion.\nBondye beni w! 🙏`
                 );
                 // Utiliser le téléphone du membre lié ou ouvrir WhatsApp sans numéro
                 const memberUser = users.find(u => 
@@ -299,7 +299,7 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
               })()}
               <button
                 onClick={() => {
-                  const text = `SIG-EBJP • Vos identifiants de connexion\nRôle : ${createdCredentials.roleLabel}\nIdentifiant : ${createdCredentials.identifier}\nMot de passe temporaire : ${createdCredentials.password}\nLien de connexion : https://ebj.bittonik.com/connexion`;
+                  const text = `SIG-EBJP • Vos identifiants de connexion\nRôle : ${createdCredentials.roleLabel}\nIdentifiant : ${createdCredentials.identifier}\nMot de passe temporaire : ${createdCredentials.password}\nLien de connexion : https://eglisebaptistejerusalem.org/connexion`;
                   navigator.clipboard.writeText(text);
                   setCopied(true);
                   setTimeout(() => setCopied(false), 3000);
@@ -547,7 +547,7 @@ export default function UserManager({ initialUsers, ministries, members }: UserM
                   <input
                     type="email"
                     required
-                    placeholder="ex: prenom.nom@ebjpignon.org"
+                    placeholder="ex: prenom.nom@eglisebaptistejerusalem.org"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"

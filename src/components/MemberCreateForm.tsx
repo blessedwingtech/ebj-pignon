@@ -333,7 +333,7 @@ export default function MemberCreateForm({
                 {(() => {
                   const phone = (createdMember.phone || '').replace(/[\s\-\+\(\)]/g, '');
                   const waMessage = encodeURIComponent(
-                    `🏛️ *Église Baptiste Jérusalem de Pignon*\n\nBonjou ${createdMember.firstName}! Ou enskri nan sistèm jesyon legliz la (SIG-EBJP).\n\n📋 *Vos identifiants de connexion :*\n👤 Matricule : ${createdMember.memberNumber}\n🔑 Mot de passe : ${createdMember.memberNumber}\n\n🔗 Connectez-vous ici :\nhttps://ebj.bittonik.com/connexion\n\n⚠️ Changez votre mot de passe après la première connexion.\nBondye beni w! 🙏`
+                    `🏛️ *Église Baptiste Jérusalem de Pignon*\n\nBonjou ${createdMember.firstName}! Ou enskri nan sistèm jesyon legliz la (SIG-EBJP).\n\n📋 *Vos identifiants de connexion :*\n👤 Matricule : ${createdMember.memberNumber}\n🔑 Mot de passe : ${createdMember.memberNumber}\n\n🔗 Connectez-vous ici :\nhttps://eglisebaptistejerusalem.org/connexion\n\n⚠️ Changez votre mot de passe après la première connexion.\nBondye beni w! 🙏`
                   );
                   const waUrl = phone
                     ? `https://wa.me/${phone}?text=${waMessage}`
@@ -355,7 +355,7 @@ export default function MemberCreateForm({
                 {/* Bouton copier */}
                 <button
                   onClick={() => {
-                    const text = `SIG-EBJP — Identifiants de ${createdMember.firstName} ${createdMember.lastName}\nMatricule : ${createdMember.memberNumber}\nMot de passe : ${createdMember.memberNumber}\nConnexion : https://ebj.bittonik.com/connexion`;
+                    const text = `SIG-EBJP — Identifiants de ${createdMember.firstName} ${createdMember.lastName}\nMatricule : ${createdMember.memberNumber}\nMot de passe : ${createdMember.memberNumber}\nConnexion : https://eglisebaptistejerusalem.org/connexion`;
                     navigator.clipboard.writeText(text);
                     setCredentialsSent(true);
                   }}

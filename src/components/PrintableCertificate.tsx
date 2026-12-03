@@ -92,7 +92,7 @@ export default function PrintableCertificate({
             Pignon, Département du Nord, République d&apos;Haïti
           </p>
           <p className="text-[11px] text-slate-500 font-sans">
-            Tél : +509 3700-0000 • Email : contact@ebjpignon.org
+            Tél : +509 3700-0000 • Email : contact@eglisebaptistejerusalem.org
           </p>
         </div>
 
